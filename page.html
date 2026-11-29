@@ -99,6 +99,19 @@ button, a { touch-action: manipulation; }
 }
 @media (max-width: 420px) { .hud-row .btn { padding: .75rem 1rem; font-size: .84rem; } }
 .hud-row { display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+.sound-note { margin: 0; font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.top-ctl {
+  position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; gap: .5rem; align-items: flex-end;
+}
+@media (max-width: 480px) { .top-ctl { flex-direction: column; } }
+.pill {
+  font-family: var(--mono); font-size: .74rem; color: var(--ink); cursor: pointer;
+  background: rgba(7,6,26,.72); border: 1.5px solid var(--muted); border-radius: 999px; padding: .4rem .8rem;
+}
+.pill[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 12px rgba(65,230,255,.4); }
+.pill:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .hint { font-family: var(--mono); font-size: .74rem; color: var(--muted); letter-spacing: .02em; text-align: center; }
 
 /* 3D hotspot labels */
@@ -247,8 +260,14 @@ button, a { touch-action: manipulation; }
     <h1 class="neon-title">Jack's List</h1>
     <p class="lede">Megan asked for Christmas lists. <b>This is mine.</b> Pull up a stool, the stand is open late.</p>
     <button class="btn pink" id="enter" type="button">Step up to the stand</button>
+    <p class="sound-note">Sound on. The stand has music.</p>
   </div>
 </section>
+
+<div class="top-ctl" id="top-ctl" hidden>
+  <button class="pill" id="sound" type="button" aria-pressed="false">Music: off</button>
+  <button class="pill" id="snow-btn" type="button">Let it snow</button>
+</div>
 
 <nav class="hud" id="hud" hidden>
   <div class="hud-row">
@@ -383,9 +402,144 @@ button, a { touch-action: manipulation; }
   }
 
   let actx;
+  function ctx() {
+    if (!actx) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* iOS silent-switch workaround, optional */ }
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  // public-domain carols only; bass roots are one per bar
+  const SONGS = [
+    { bpm: 168, beats: 4, shift: 12,
+      mel: 'E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 | E4:4 | F4 F4 F4:1.5 F4:.5 | F4 E4 E4 E4:.5 E4:.5 | E4 D4 D4 E4 | D4:2 G4:2 | E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 | E4:4 | F4 F4 F4:1.5 F4:.5 | F4 E4 E4 E4:.5 E4:.5 | G4 G4 F4 D4 | C4:4',
+      bass: 'C C C C F C D G C C C C F C G C' },
+    { bpm: 132, beats: 4, shift: 12,
+      mel: 'G4:1.5 F4:.5 E4 D4 | C4 D4 E4 C4 | D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 | C4 B3 C4:2 | G4:1.5 F4:.5 E4 D4 | C4 D4 E4 C4 | D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 | C4 B3 C4:2 | D4:1.5 E4:.5 F4 D4 | E4:1.5 F4:.5 G4 D4 | E4:.5 F#4:.5 G4 A4:.5 B4:.5 C5 | B4 A4 G4:2 | G4:1.5 F4:.5 E4 D4 | C4 D4 E4 C4 | A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 | E4 D4 C4:2',
+      bass: 'C C G C C C G C G C D G C C F C' },
+    { bpm: 150, beats: 3, shift: 0,
+      mel: 'R:2 G4 | C5 C5:.5 D5:.5 C5:.5 B4:.5 | A4 A4 A4 | D5 D5:.5 E5:.5 D5:.5 C5:.5 | B4 G4 G4 | E5 E5:.5 F5:.5 E5:.5 D5:.5 | C5 A4 G4:.5 G4:.5 | A4 D5 B4 | C5:3',
+      bass: 'R C F D G E A G C' }
+  ];
+
+  const music = (() => {
+    const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    const midi = (n) => { const m = /^([A-G])(#|b)?(\d)$/.exec(n); return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const events = [];
+    let loopLen = 0, idx = 0, startAt = 0, pos = 0, timer = null, playing = false, bus, echo, noise;
+    function build() {
+      let t = 0;
+      for (const s of SONGS) {
+        const spb = 60 / s.bpm, roots = s.bass.split(/\s+/);
+        s.mel.split('|').forEach((bar, i) => {
+          let b = 0;
+          for (const tok of bar.trim().split(/\s+/)) {
+            const [n, d] = tok.split(':'), len = d ? parseFloat(d) : 1;
+            if (n !== 'R') events.push({ t: t + b * spb, d: len * spb, m: midi(n) + s.shift, v: 'lead' });
+            b += len;
+          }
+          const r = roots[i];
+          for (let k = 0; k < s.beats; k++) {
+            if (r && r !== 'R') { const root = 36 + NOTE[r]; events.push({ t: t + k * spb, d: spb * 0.85, m: k % 2 ? root + 7 : root, v: 'bass' }); }
+            events.push({ t: t + k * spb, v: 'bell', a: k === 0 ? 1 : 0.6 }, { t: t + (k + 0.5) * spb, v: 'bell', a: 0.35 });
+          }
+          t += s.beats * spb;
+        });
+        t += (60 / s.bpm) * 2;
+      }
+      events.sort((a, b) => a.t - b.t);
+      loopLen = t;
+    }
+    function setup() {
+      const c = ctx();
+      bus = c.createGain(); bus.gain.value = 0; bus.connect(c.destination);
+      echo = c.createDelay(1); echo.delayTime.value = 0.27;
+      const fb = c.createGain(); fb.gain.value = 0.28;
+      const wet = c.createGain(); wet.gain.value = 0.22;
+      echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(bus);
+      noise = c.createBuffer(1, Math.floor(c.sampleRate * 0.2), c.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      build();
+    }
+    function play(e, at) {
+      const c = actx;
+      if (e.v === 'bell') {
+        const src = c.createBufferSource(); src.buffer = noise;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 7800; bp.Q.value = 1.2;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.09 * e.a, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+        src.connect(bp); bp.connect(g); g.connect(bus); src.start(at); src.stop(at + 0.1);
+        return;
+      }
+      const lead = e.v === 'lead', g = c.createGain(), peak = lead ? 0.11 : 0.16, end = at + e.d;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
+      g.gain.exponentialRampToValueAtTime(peak * (lead ? 0.35 : 0.6), at + Math.min(e.d, 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, end + (lead ? 0.12 : 0.05));
+      const o = c.createOscillator(); o.type = lead ? 'square' : 'triangle'; o.frequency.value = hz(e.m);
+      if (lead) {
+        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
+        const o2 = c.createOscillator(); o2.type = 'triangle'; o2.frequency.value = hz(e.m + 12);
+        const g2 = c.createGain(); g2.gain.value = 0.6;
+        o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(echo);
+        o2.start(at); o2.stop(end + 0.15);
+      } else o.connect(g);
+      g.connect(bus); o.start(at); o.stop(end + 0.15);
+    }
+    function pump() {
+      const horizon = actx.currentTime + 0.2;
+      for (;;) {
+        const e = events[idx], at = startAt + e.t;
+        if (at > horizon) break;
+        if (at >= actx.currentTime - 0.02) play(e, at);
+        if (++idx >= events.length) { idx = 0; startAt += loopLen; }
+      }
+    }
+    return {
+      get playing() { return playing; },
+      start() {
+        try {
+          const c = ctx(); if (!bus) setup();
+          if (playing) return;
+          playing = true;
+          startAt = c.currentTime + 0.1 - pos;
+          idx = Math.max(0, events.findIndex((e) => e.t >= pos));
+          bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(0.9, c.currentTime, 0.15);
+          timer = setInterval(pump, 40); pump();
+        } catch (err) { playing = false; console.warn('music unavailable', err); }
+      },
+      stop() {
+        if (!playing) return;
+        playing = false; clearInterval(timer);
+        pos = (((actx.currentTime - startAt) % loopLen) + loopLen) % loopLen;
+        bus.gain.cancelScheduledValues(actx.currentTime); bus.gain.setTargetAtTime(0, actx.currentTime, 0.08);
+      },
+      fanfare() {
+        if (!playing) return;
+        const t0 = actx.currentTime + 0.05;
+        [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => play({ v: 'lead', m: m + 12, d: 0.12 }, t0 + i * 0.07));
+      }
+    };
+  })();
+
+  let musicWanted = true;
+  try { musicWanted = localStorage.getItem('jacks-list-music') !== 'off'; } catch (e) { /* storage blocked */ }
+  function renderSound() {
+    const b = $('#sound');
+    b.textContent = music.playing ? 'Music: on' : 'Music: off';
+    b.setAttribute('aria-pressed', String(music.playing));
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!actx) return;
+    if (document.hidden) actx.suspend(); else actx.resume();
+  });
   function honk() {
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      ctx();
       const beep = (start, len) => {
         const g = actx.createGain();
         g.gain.setValueAtTime(0.0001, start);
@@ -500,6 +654,7 @@ button, a { touch-action: manipulation; }
     $('#ask-q').hidden = true; $('#ask-yes').hidden = false;
     confetti();
     if (api) api.celebrate();
+    music.fanfare();
   });
   $('#back').addEventListener('click', closeAsk);
   ask.addEventListener('click', (e) => { if (e.target === ask && !$('#ask-q').hidden) toast('There is no escape. Only yes.'); });
@@ -522,10 +677,19 @@ button, a { touch-action: manipulation; }
     const intro = $('#intro');
     intro.classList.add('gone');
     setTimeout(() => { intro.hidden = true; }, 820);
-    $('#hud').hidden = false; $('#brand').hidden = false;
+    $('#hud').hidden = false; $('#brand').hidden = false; $('#top-ctl').hidden = false;
+    if (musicWanted) music.start();
+    renderSound();
     if (sceneTried) startScene(); else wantEnter = true;
   }
   $('#enter').addEventListener('click', enter);
+  $('#sound').addEventListener('click', () => {
+    if (music.playing) music.stop(); else music.start();
+    musicWanted = music.playing;
+    try { localStorage.setItem('jacks-list-music', musicWanted ? 'on' : 'off'); } catch (e) { /* storage blocked */ }
+    renderSound();
+  });
+  $('#snow-btn').addEventListener('click', () => { if (api) api.blizzard(); toast('Weather outside: frightful.'); });
 
   const actions = {
     menu: openMenu,
@@ -954,7 +1118,7 @@ button, a { touch-action: manipulation; }
     }
 
     /* loop */
-    let flash = 0, party = 0, last = performance.now(), frames = 0, slowSum = 0, checked = false;
+    let snowBoost = 0, flash = 0, party = 0, last = performance.now(), frames = 0, slowSum = 0, checked = false;
     const clock0 = performance.now();
     function tick(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -982,12 +1146,17 @@ button, a { touch-action: manipulation; }
       camera.lookAt(target.x, target.y + 0.25 * (1 - e), target.z);
 
       const motion = reduce ? 0.25 : 1;
+      if (snowBoost > 0) snowBoost = Math.max(0, snowBoost - dt / 10);
+      const fall = motion * (1 + snowBoost * 4), wind = snowBoost * 4 * motion;
       for (let i = 0; i < N; i++) {
         const k = i * 3;
-        snowPos[k + 1] -= snowSpd[i] * dt * motion;
-        snowPos[k] += Math.sin(t * 0.7 + i) * dt * 0.15 * motion;
+        snowPos[k + 1] -= snowSpd[i] * dt * fall;
+        snowPos[k] += (Math.sin(t * 0.7 + i) * 0.15 * motion - wind) * dt;
+        if (snowPos[k] < -17) snowPos[k] += 34;
         if (snowPos[k + 1] < 0) { snowPos[k + 1] = 16; snowPos[k] = (Math.random() - 0.5) * 34; }
       }
+      snow.material.size = 0.085 + snowBoost * 0.05;
+      scene.fog.density = 0.042 + snowBoost * 0.02;
       snowGeo.attributes.position.needsUpdate = true;
 
       for (const s of puffs) {
@@ -1042,6 +1211,7 @@ button, a { touch-action: manipulation; }
     return {
       enter() { entered = true; enterT = performance.now(); canvas.style.cursor = 'grab'; },
       flashCar() { flash = 1.2; },
+      blizzard() { snowBoost = 1; },
       celebrate() { party = 1; }
     };
   }
