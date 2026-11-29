@@ -125,6 +125,12 @@ button, a { touch-action: manipulation; }
 }
 .pill[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 12px rgba(65,230,255,.4); }
 .pill:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.karaoke { display: grid; gap: .2rem; justify-items: center; text-align: center; pointer-events: none; max-width: 36rem; }
+.k-title { font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); text-shadow: 0 0 8px rgba(65,230,255,.6); }
+.k-line {
+  font-family: var(--display); font-size: clamp(.95rem, 3.9vw, 1.3rem); line-height: 1.25; color: #fff3dc; text-wrap: balance;
+  text-shadow: 0 0 10px rgba(255,181,71,.85), 0 0 26px rgba(255,181,71,.5), 0 2px 6px rgba(0,0,0,.8);
+}
 .hint { font-family: var(--mono); font-size: .74rem; color: var(--muted); letter-spacing: .02em; text-align: center; }
 
 /* 3D hotspot labels */
@@ -283,6 +289,10 @@ button, a { touch-action: manipulation; }
 </div>
 
 <nav class="hud" id="hud" hidden>
+  <div class="karaoke" id="karaoke" hidden aria-live="off">
+    <div class="k-title" id="k-title"></div>
+    <div class="k-line" id="k-line"></div>
+  </div>
   <div class="hud-row">
     <button class="btn" id="open-menu" type="button">See the menu</button>
     <button class="btn pink" id="open-ask" type="button">The big one</button>
@@ -424,17 +434,28 @@ button, a { touch-action: manipulation; }
     return actx;
   }
 
-  // public-domain carols only; bass roots are one per bar
+  // originals plus parody lyrics over public-domain carols; bass roots are one per bar, lyric cues are [bar, line]
   const SONGS = [
-    { bpm: 168, beats: 4, shift: 12,
+    { title: 'Jingle Bells (Jack’s version)', bpm: 168, beats: 4, shift: 12,
       mel: 'E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 | E4:4 | F4 F4 F4:1.5 F4:.5 | F4 E4 E4 E4:.5 E4:.5 | E4 D4 D4 E4 | D4:2 G4:2 | E4 E4 E4:2 | E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 | E4:4 | F4 F4 F4:1.5 F4:.5 | F4 E4 E4 E4:.5 E4:.5 | G4 G4 F4 D4 | C4:4',
-      bass: 'C C C C F C D G C C C C F C G C' },
-    { bpm: 132, beats: 4, shift: 12,
+      bass: 'C C C C F C D G C C C C F C G C',
+      lyrics: [[0, 'Five-twelve gigs, five-twelve gigs,'], [2, 'Mac Studio, please!'], [4, 'Oh what fun it is to boot'], [6, 'a Mac with all that RAM, hey!'], [8, 'Five-twelve gigs, five-twelve gigs,'], [10, 'Mac Studio, please!'], [12, 'Megan, Ryan, Allie, Sean,'], [14, 'Joanne, Bill: buy the Mac!']] },
+    { title: 'Santa’s Got a Cybertruck (original)', bpm: 172, beats: 4, shift: 12,
+      mel: 'C4 E4 G4 A4 | G4:2 E4:2 | C4 E4 G4 A4 | G4:4 | A4 A4 G4 E4 | F4:2 D4:2 | E4 E4 D4 C4 | D4:4 | C4 E4 G4 A4 | C5:2 A4:2 | G4 A4 G4 E4 | F4:4 | E4 G4 A4 C5 | D5:2 C5:2 | A4 G4 E4 D4 | C4:4',
+      bass: 'C C C C A D C G C F C F C G F C',
+      lyrics: [[0, 'Santa’s got a Cybertruck, parked it on my street,'], [4, 'stainless steel and twelve reindeer, honestly kinda neat.'], [8, 'He made a list, he checked it twice, item one is set:'], [12, 'Mac Studio with all the RAM, the biggest one you get!']] },
+    { title: 'Deck the Desk', bpm: 132, beats: 4, shift: 12,
       mel: 'G4:1.5 F4:.5 E4 D4 | C4 D4 E4 C4 | D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 | C4 B3 C4:2 | G4:1.5 F4:.5 E4 D4 | C4 D4 E4 C4 | D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 | C4 B3 C4:2 | D4:1.5 E4:.5 F4 D4 | E4:1.5 F4:.5 G4 D4 | E4:.5 F#4:.5 G4 A4:.5 B4:.5 C5 | B4 A4 G4:2 | G4:1.5 F4:.5 E4 D4 | C4 D4 E4 C4 | A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 | E4 D4 C4:2',
-      bass: 'C C G C C C G C G C D G C C F C' },
-    { bpm: 150, beats: 3, shift: 0,
+      bass: 'C C G C C C G C G C D G C C F C',
+      lyrics: [[0, 'Deck the desk with Mac Studios,'], [2, 'fa la la la la, la la la la'], [4, '’Tis the season for more RAM,'], [6, 'fa la la la la, la la la la'], [8, 'Don we now our two Powerwalls,'], [10, 'fa la la, la la la, la la la'], [12, 'Troll the Apple Store at checkout,'], [14, 'fa la la la la, la la la la']] },
+    { title: 'Unified Memory (original ballad)', bpm: 100, beats: 3, shift: 12,
+      mel: 'E4:2 G4 | C5:2 B4 | A4 G4 E4 | G4:3 | F4:2 A4 | D5:2 C5 | B4 A4 F4 | G4:3 | E4:2 G4 | C5:2 E5 | D5 C5 A4 | G4:3 | A4 C5 A4 | G4 E4 C4 | D4:2 B3 | C4:3',
+      bass: 'C C A G F D G G C C F C F C G C',
+      lyrics: [[0, 'Snow on the window, glow on the screen,'], [4, 'five hundred twelve gigs, the most RAM I’ve seen.'], [8, 'No spinning beach ball, no fans in the night,'], [12, 'unified memory, holy and bright.']] },
+    { title: 'We Wish You Would Buy Me a Mac', bpm: 150, beats: 3, shift: 0,
       mel: 'R:2 G4 | C5 C5:.5 D5:.5 C5:.5 B4:.5 | A4 A4 A4 | D5 D5:.5 E5:.5 D5:.5 C5:.5 | B4 G4 G4 | E5 E5:.5 F5:.5 E5:.5 D5:.5 | C5 A4 G4:.5 G4:.5 | A4 D5 B4 | C5:3',
-      bass: 'R C F D G E A G C' }
+      bass: 'R C F D G E A G C',
+      lyrics: [[0.66, 'We wish you would buy me a Mac Studio,'], [2.66, 'we wish you would buy me a Mac Studio,'], [4.66, 'we wish you would buy me a Mac Studio'], [6.66, 'and a Powerwall too!']] }
   ];
 
   const music = (() => {
@@ -447,6 +468,7 @@ button, a { touch-action: manipulation; }
       let t = 0;
       for (const s of SONGS) {
         const spb = 60 / s.bpm, roots = s.bass.split(/\s+/);
+        for (const [bar, text] of s.lyrics) events.push({ t: t + bar * s.beats * spb, v: 'lyric', title: s.title, text });
         s.mel.split('|').forEach((bar, i) => {
           let b = 0;
           for (const tok of bar.trim().split(/\s+/)) {
@@ -480,6 +502,10 @@ button, a { touch-action: manipulation; }
     }
     function play(e, at) {
       const c = actx;
+      if (e.v === 'lyric') {
+        setTimeout(() => { if (playing) showLyric(e.title, e.text); }, Math.max(0, (at - c.currentTime) * 1000));
+        return;
+      }
       if (e.v === 'bell') {
         const src = c.createBufferSource(); src.buffer = noise;
         const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 7800; bp.Q.value = 1.2;
@@ -528,6 +554,7 @@ button, a { touch-action: manipulation; }
       stop() {
         if (!playing) return;
         playing = false; clearInterval(timer);
+        $('#karaoke').hidden = true;
         pos = (((actx.currentTime - startAt) % loopLen) + loopLen) % loopLen;
         bus.gain.cancelScheduledValues(actx.currentTime); bus.gain.setTargetAtTime(0, actx.currentTime, 0.08);
       },
@@ -538,6 +565,12 @@ button, a { touch-action: manipulation; }
       }
     };
   })();
+
+  function showLyric(title, text) {
+    $('#karaoke').hidden = false;
+    $('#k-title').textContent = 'Now playing: ' + title;
+    $('#k-line').textContent = text;
+  }
 
   let musicWanted = true;
   try { musicWanted = localStorage.getItem('jacks-list-music') !== 'off'; } catch (e) { /* storage blocked */ }
@@ -703,6 +736,10 @@ button, a { touch-action: manipulation; }
     renderSound();
   });
   $('#snow-btn').addEventListener('click', () => { if (api) api.blizzard(); toast('Weather outside: frightful.'); });
+  // browsers hold audio until the first gesture; queue it now so any tap anywhere starts it
+  if (musicWanted) music.start();
+  const unlock = () => { if (musicWanted && !music.playing) music.start(); else if (actx) actx.resume(); };
+  ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { once: true, capture: true }));
 
   const actions = {
     menu: openMenu,
