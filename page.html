@@ -1,0 +1,1049 @@
+<title>Jack's List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Yellowtail&family=Outfit:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* One full-bleed snowy neon alley; UI floats over it as neon signage and a thermal-paper receipt */
+:root {
+  --night: #07061a;
+  --haze: #141130;
+  --ink: #f5f0ff;
+  --muted: #aaa3cc;
+  --pink: #ff3d8b;
+  --cyan: #41e6ff;
+  --amber: #ffb547;
+  --paper: #f4efe3;
+  --paper-ink: #1d1a24;
+  --paper-muted: #6a6373;
+  --display: "Bungee", "Arial Black", Impact, sans-serif;
+  --script: "Yellowtail", "Brush Script MT", cursive;
+  --body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--ink);
+  font-family: var(--body); font-size: 15px; overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+body.no-webgl {
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,61,139,.35), transparent 55%),
+    radial-gradient(ellipse at 75% 35%, rgba(65,230,255,.28), transparent 50%),
+    var(--night);
+}
+button, a { touch-action: manipulation; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.no-webgl #scene { display: none; }
+
+/* intro */
+.intro {
+  position: fixed; inset: 0; z-index: 20; display: grid; align-items: end; justify-items: center;
+  background: linear-gradient(to top, rgba(7,6,26,.94) 0%, rgba(7,6,26,.6) 42%, rgba(7,6,26,0) 78%);
+  transition: opacity .8s ease;
+}
+.intro.gone { opacity: 0; pointer-events: none; }
+.intro-inner {
+  max-width: 34rem; text-align: center; display: grid; gap: 1.1rem; justify-items: center;
+  padding-block: 0 calc(env(safe-area-inset-bottom, 0px) + 7vh);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.kicker {
+  font-family: var(--display); font-size: .78rem; letter-spacing: .16em; color: var(--cyan);
+  text-shadow: 0 0 10px rgba(65,230,255,.7);
+}
+.neon-title {
+  margin: 0; font-family: var(--script); font-weight: 400; line-height: .95;
+  font-size: clamp(4.4rem, 19vw, 8.6rem); color: #ffe8f2; transform: rotate(-5deg);
+  text-shadow: 0 0 3px #fff, 0 0 10px var(--pink), 0 0 26px var(--pink), 0 0 60px var(--pink);
+  animation: buzz 7s infinite;
+}
+.lede { margin: 0; color: var(--muted); font-size: 1.08rem; line-height: 1.5; max-width: 26rem; text-wrap: balance; }
+.lede b { color: var(--ink); font-weight: 500; }
+@keyframes buzz {
+  0%, 91%, 93%, 96%, 100% { opacity: 1; }
+  92%, 95% { opacity: .55; }
+}
+
+.btn {
+  font-family: var(--display); font-size: .95rem; letter-spacing: .05em; color: var(--ink);
+  background: rgba(65,230,255,.08); border: 2px solid var(--cyan); border-radius: 999px;
+  padding: .85rem 1.35rem; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 0 18px rgba(65,230,255,.4), inset 0 0 12px rgba(65,230,255,.2);
+  transition: transform .15s ease, background .15s ease;
+}
+.btn:hover { background: rgba(65,230,255,.18); }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible, .r-act:focus-visible, .hotspot:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.btn.pink { border-color: var(--pink); background: rgba(255,61,139,.1); box-shadow: 0 0 18px rgba(255,61,139,.45), inset 0 0 12px rgba(255,61,139,.22); }
+.btn.pink:hover { background: rgba(255,61,139,.2); }
+
+/* HUD */
+.brand {
+  position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: max(16px, env(safe-area-inset-left, 0px));
+  display: grid; gap: .1rem; pointer-events: none;
+}
+.brand-name { font-family: var(--script); font-size: 2.1rem; line-height: 1; color: #ffe8f2; text-shadow: 0 0 8px var(--pink), 0 0 22px var(--pink); }
+.brand-sub { font-family: var(--display); font-size: .62rem; letter-spacing: .16em; color: var(--cyan); }
+.hud {
+  position: fixed; z-index: 10; left: 0; right: 0; bottom: 0;
+  display: grid; justify-items: center; gap: .7rem;
+  padding-block: 0 calc(env(safe-area-inset-bottom, 0px) + 18px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+@media (max-width: 420px) { .hud-row .btn { padding: .75rem 1rem; font-size: .84rem; } }
+.hud-row { display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+.hint { font-family: var(--mono); font-size: .74rem; color: var(--muted); letter-spacing: .02em; text-align: center; }
+
+/* 3D hotspot labels */
+#labels { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.hotspot {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  font-family: var(--display); font-size: .68rem; letter-spacing: .12em; color: var(--cyan);
+  background: rgba(7,6,26,.62); border: 1.5px solid currentColor; border-radius: 999px;
+  padding: .38rem .7rem; white-space: nowrap; box-shadow: 0 0 14px currentColor;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  transition: opacity .3s ease;
+}
+.hotspot::after {
+  content: ""; position: absolute; left: 50%; top: calc(100% + 6px); width: 8px; height: 8px; margin-left: -4px;
+  border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: ping 1.6s infinite;
+}
+.hotspot.pink { color: var(--pink); }
+.hotspot.amber { color: var(--amber); }
+.hotspot.off { opacity: 0; pointer-events: none; }
+@keyframes ping { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+
+/* overlays */
+.scrim { position: fixed; inset: 0; z-index: 30; background: rgba(4,3,14,.62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.sheet {
+  position: fixed; z-index: 40;
+  top: calc(env(safe-area-inset-top, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  right: max(12px, env(safe-area-inset-right, 0px)); width: min(440px, calc(100vw - 24px));
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  animation: slide-in .45s cubic-bezier(.2,.9,.3,1.05);
+}
+@media (max-width: 560px) {
+  .sheet { top: calc(env(safe-area-inset-top, 0px) + 48px); left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); width: auto; bottom: 0; }
+}
+@keyframes slide-in { from { transform: translateY(40px) rotate(1.5deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; padding-bottom: 10px; }
+.sheet-bar .btn { padding: .55rem 1rem; font-size: .78rem; background: rgba(7,6,26,.85); }
+
+.receipt {
+  position: relative; background: var(--paper); color: var(--paper-ink);
+  font-family: var(--mono); font-size: .84rem; line-height: 1.45;
+  padding: 1.5rem 1.25rem 1.6rem; margin-bottom: 26px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+}
+.receipt::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px;
+  background:
+    linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 0 / 16px 12px repeat-x,
+    linear-gradient(-135deg, var(--paper) 50%, transparent 50%) 0 0 / 16px 12px repeat-x;
+}
+.r-head { text-align: center; display: grid; gap: .15rem; }
+.r-logo { font-family: var(--display); font-size: 2rem; letter-spacing: .04em; line-height: 1.1; }
+.r-small { font-size: .74rem; color: var(--paper-muted); letter-spacing: .04em; }
+.r-rule { border: 0; border-top: 2px dashed rgba(29,26,36,.35); margin: 1rem 0; }
+.r-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.05rem; counter-reset: item; }
+.r-items li { counter-increment: item; display: grid; gap: .3rem; }
+.r-line { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: .5rem; align-items: baseline; }
+.r-num::before { content: counter(item, decimal-leading-zero); color: var(--paper-muted); }
+.r-name { font-weight: 600; min-width: 0; }
+.r-price { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.r-note { margin: 0 0 0 2.7em; color: var(--paper-muted); font-size: .78rem; }
+.r-acts { margin-left: 2.7em; display: flex; gap: .5rem; flex-wrap: wrap; }
+.r-act {
+  font: inherit; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--paper-ink); background: transparent; border: 1.5px solid var(--paper-ink); border-radius: 4px;
+  padding: .2rem .5rem; text-decoration: none; cursor: pointer;
+}
+.r-act:hover { background: var(--paper-ink); color: var(--paper); }
+.r-act.hot { background: var(--paper-ink); color: var(--paper); }
+.r-stamp {
+  display: inline-block; margin-left: 2.7em; justify-self: start; font-family: var(--display); font-size: .62rem; letter-spacing: .12em;
+  color: #c4123f; border: 2px solid #c4123f; padding: .05rem .4rem; transform: rotate(-3deg);
+}
+.r-totals { display: grid; gap: .25rem; }
+.r-tot { display: flex; justify-content: space-between; gap: 1rem; font-variant-numeric: tabular-nums; }
+.r-tot.big { font-weight: 600; font-size: 1rem; }
+.r-fine { margin: .8rem 0 0; font-size: .72rem; color: var(--paper-muted); }
+.r-real { border: 2px solid var(--paper-ink); padding: .8rem .9rem; display: grid; gap: .3rem; }
+.r-real h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: .95rem; letter-spacing: .04em; }
+.r-real p { margin: 0; color: var(--paper-muted); font-size: .78rem; }
+.barcode {
+  height: 52px; margin: 1.2rem auto .4rem; width: 82%;
+  background: repeating-linear-gradient(90deg, var(--paper-ink) 0 2px, transparent 2px 4px, var(--paper-ink) 4px 5px, transparent 5px 9px, var(--paper-ink) 9px 12px, transparent 12px 13px);
+}
+.r-bye { text-align: center; font-size: .72rem; letter-spacing: .18em; }
+
+/* the question */
+.ask {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.ask-card {
+  width: min(30rem, 100%); text-align: center; display: grid; gap: 1rem; justify-items: center;
+  background: linear-gradient(180deg, #17123a, #0b0920); border: 2px solid var(--pink); border-radius: 22px;
+  padding: 1.6rem 1.3rem 1.4rem;
+  box-shadow: 0 0 34px rgba(255,61,139,.45), inset 0 0 26px rgba(255,61,139,.16);
+  animation: pop .45s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.ask-card svg { width: min(220px, 70%); height: auto; filter: drop-shadow(0 0 22px rgba(65,230,255,.35)); }
+.ask h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(1.35rem, 5.6vw, 1.9rem); line-height: 1.15; text-wrap: balance; }
+.ask h2 em { font-style: normal; color: var(--cyan); text-shadow: 0 0 12px rgba(65,230,255,.6); }
+.specs { margin: 0; font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+.choices { display: flex; gap: 1rem; justify-content: center; align-items: center; flex-wrap: wrap; min-height: 4.2rem; }
+#yes { transform: scale(var(--grow, 1)); transition: transform .3s cubic-bezier(.2,1.5,.4,1); }
+#no { border-color: var(--muted); box-shadow: none; background: rgba(255,255,255,.04); color: var(--muted); }
+#no.loose {
+  position: fixed; z-index: 70; margin: 0; background: #0b0920;
+  transition: left .2s cubic-bezier(.3,1.5,.5,1), top .2s cubic-bezier(.3,1.5,.5,1);
+}
+.attempts { margin: 0; min-height: 1.2em; font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+.yay { display: grid; gap: .8rem; justify-items: center; }
+.yay p { margin: 0; color: var(--muted); line-height: 1.5; max-width: 24rem; }
+.yay a.btn { text-decoration: none; }
+
+.toast {
+  position: fixed; z-index: 90; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 120px);
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  font-family: var(--display); font-size: .82rem; letter-spacing: .05em; text-align: center;
+  background: rgba(7,6,26,.9); color: var(--amber); border: 1.5px solid var(--amber); border-radius: 12px;
+  padding: .7rem 1rem; max-width: calc(100vw - 32px); box-shadow: 0 0 20px rgba(255,181,71,.35);
+  transition: opacity .25s ease, transform .25s ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 80; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .neon-title, .hotspot::after { animation: none; }
+  .sheet, .ask-card { animation: none; }
+  #no.loose { transition: none; }
+}
+</style>
+
+<canvas id="scene" aria-label="A snowy neon alley at night with Jack's gift stand, a parked red car and a Christmas tree"></canvas>
+<div id="labels" hidden></div>
+
+<header class="brand" id="brand" hidden>
+  <span class="brand-name">Jack's List</span>
+  <span class="brand-sub">XMAS 2026 &middot; OPEN LATE</span>
+</header>
+
+<section class="intro" id="intro">
+  <div class="intro-inner">
+    <div class="kicker">Christmas 2026 &middot; Now serving</div>
+    <h1 class="neon-title">Jack's List</h1>
+    <p class="lede">Megan asked for Christmas lists. <b>This is mine.</b> Pull up a stool, the stand is open late.</p>
+    <button class="btn pink" id="enter" type="button">Step up to the stand</button>
+  </div>
+</section>
+
+<nav class="hud" id="hud" hidden>
+  <div class="hud-row">
+    <button class="btn" id="open-menu" type="button">See the menu</button>
+    <button class="btn pink" id="open-ask" type="button">The big one</button>
+  </div>
+  <div class="hint" id="hint">Tap the glowing stuff &middot; drag to look around</div>
+</nav>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<aside class="sheet" id="menu" hidden aria-label="Jack's Christmas list">
+  <div class="sheet-bar"><button class="btn" id="close-menu" type="button">Close</button></div>
+  <div class="receipt">
+    <div class="r-head">
+      <div class="r-logo">JACK'S</div>
+      <div>LATE NIGHT GIFT STAND</div>
+      <div class="r-small">TABLE: THE FAMILY &middot; SERVER: MEGAN</div>
+      <div class="r-small">ORDER #2026-1225 &middot; 11:59 PM</div>
+    </div>
+    <hr class="r-rule">
+    <ol class="r-items" id="items"></ol>
+    <hr class="r-rule">
+    <div class="r-totals">
+      <div class="r-tot"><span>SUBTOTAL</span><span id="subtotal"></span></div>
+      <div class="r-tot"><span>SPLIT 6 WAYS*</span><span id="split"></span></div>
+      <div class="r-tot"><span>TIP</span><span>________</span></div>
+      <div class="r-tot big"><span>EACH OF YOU OWES</span><span id="each"></span></div>
+    </div>
+    <p class="r-fine">*Megan, Ryan, Allie, Sean, Joanne and Bill. Prices are ballpark except items 01 and 10. Vibes are exact.</p>
+    <hr class="r-rule">
+    <div class="r-real">
+      <h3>THE ACTUAL LIST</h3>
+      <p>Reasonable items are still in the kitchen. Same link, check back soon.</p>
+    </div>
+    <div class="barcode" aria-hidden="true"></div>
+    <div class="r-bye">THANK YOU &middot; COME AGAIN &middot; NO RETURNS</div>
+  </div>
+</aside>
+
+<div class="ask" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="ask-title">
+  <div class="ask-card" id="ask-card">
+    <svg viewBox="0 0 220 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="al" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f4"/><stop offset="1" stop-color="#a7abb5"/></linearGradient>
+        <radialGradient id="led"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <ellipse cx="110" cy="108" rx="92" ry="6" fill="#41e6ff" opacity=".35"/>
+      <rect x="22" y="22" width="176" height="80" rx="16" fill="url(#al)"/>
+      <rect x="22" y="96" width="176" height="6" rx="3" fill="#7f838c"/>
+      <rect x="46" y="72" width="13" height="5" rx="2.5" fill="#2a2c32"/>
+      <rect x="66" y="72" width="13" height="5" rx="2.5" fill="#2a2c32"/>
+      <rect x="128" y="73" width="26" height="3.5" rx="1.75" fill="#2a2c32"/>
+      <circle cx="176" cy="75" r="7" fill="url(#led)"/>
+      <circle cx="176" cy="75" r="2" fill="#fff"/>
+    </svg>
+    <div id="ask-q" class="yay" style="gap:1rem">
+      <div class="kicker">A question from Jack</div>
+      <h2 id="ask-title">Will you get me the Mac Studio with <em>512GB of RAM</em>?</h2>
+      <p class="specs">M5 Ultra &middot; 512GB unified memory &middot; $22,299</p>
+      <div class="choices" id="choices">
+        <button class="btn pink" id="yes" type="button">Yes</button>
+        <button class="btn" id="no" type="button">No</button>
+      </div>
+      <p class="attempts" id="attempts" aria-live="polite"></p>
+    </div>
+    <div id="ask-yes" class="yay" hidden>
+      <div class="kicker">Order confirmed (emotionally)</div>
+      <h2>Knew it. You're the best.</h2>
+      <p>Pick the 512GB option at checkout. Not 256. I will be able to tell.</p>
+      <a class="btn" href="https://www.apple.com/mac-studio/" target="_blank" rel="noopener">Go buy it on apple.com</a>
+      <button class="btn pink" id="back" type="button">Back to the stand</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Reflector.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+
+  /* ---------- the list ---------- */
+  const ITEMS = [
+    { name: 'Mac Studio, M5 Ultra, 512GB RAM', price: 22299, note: 'I have 47 Chrome tabs open and they deserve better.', href: 'https://www.apple.com/mac-studio/', big: true },
+    { name: 'Tesla Powerwall 3 (x2), installed', price: 30000, approx: true, note: 'The Mac Studio cannot go through a power outage. It has been through enough.', href: 'https://www.tesla.com/powerwall' },
+    { name: 'Bergey Excel 15 wind turbine', price: 75000, approx: true, note: 'Bolted to the side of my apartment. Getting the landlord on board is the gift-giver’s job.', href: 'https://www.bergey.com/' },
+    { name: 'Generac 26kW home standby generator', price: 15000, approx: true, note: 'Backup for the backup.', href: 'https://www.generac.com/' },
+    { name: 'Balcony solar kit', price: 1200, approx: true, note: 'Covers a rounding error of item 01’s power bill. It’s a start.', href: 'https://www.ecoflow.com/' },
+    { name: 'NVIDIA RTX PRO 6000 Blackwell', price: 8500, approx: true, note: '96GB of VRAM, for the moments 512GB of RAM leaves me wanting more.', href: 'https://www.nvidia.com/en-us/products/workstations/' },
+    { name: 'Tesla Cybertruck', price: 80000, approx: true, note: 'I need a safe way to get the Mac Studio home from the Apple Store.', href: 'https://www.tesla.com/cybertruck' },
+    { name: 'TOTO Neorest smart toilet', price: 10000, approx: true, note: 'Heated seat. Nothing to do with the Mac Studio. I just want it.', href: 'https://www.totousa.com/' },
+    { name: 'Gulfstream G700', price: 78000000, approx: true, note: 'Stocking stuffer.', href: 'https://www.gulfstream.com/' },
+    { name: 'Apple Polishing Cloth', price: 19, note: 'To keep item 01 clean. Please do not get only this. It would be weird.', href: 'https://www.apple.com/us/search/polishing-cloth' }
+  ];
+  const money = (n, cents) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  const total = ITEMS.reduce((s, i) => s + i.price, 0);
+  $('#items').innerHTML = ITEMS.map((it, i) => `
+    <li>
+      <div class="r-line"><span class="r-num"></span><span class="r-name">${it.name}</span><span class="r-price">${it.approx ? '~' : ''}${money(it.price)}</span></div>
+      ${it.big ? '<span class="r-stamp">THE BIG ONE</span>' : ''}
+      <p class="r-note">${it.note}</p>
+      <div class="r-acts">
+        <a class="r-act" href="${it.href}" target="_blank" rel="noopener">Buy it &#8599;</a>
+        ${it.big ? '<button class="r-act hot" type="button" data-ask>Will you?</button>' : ''}
+      </div>
+    </li>`).join('');
+  $('#subtotal').textContent = money(total);
+  $('#split').textContent = '÷ 6';
+  $('#each').textContent = money(total / 6, true);
+
+  /* ---------- small UI helpers ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  let actx;
+  function honk() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const beep = (start, len) => {
+        const g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+        g.gain.setValueAtTime(0.14, start + len - 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + len);
+        g.connect(actx.destination);
+        [392, 494].forEach((f) => {
+          const o = actx.createOscillator();
+          o.type = 'square'; o.frequency.value = f;
+          o.connect(g); o.start(start); o.stop(start + len + 0.02);
+        });
+      };
+      const t = actx.currentTime + 0.02;
+      beep(t, 0.16); beep(t + 0.24, 0.32);
+    } catch (e) { /* no audio, no problem */ }
+  }
+
+  function confetti() {
+    if (reduce) return;
+    const c = $('#confetti'), g = c.getContext('2d');
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    g.scale(dpr, dpr);
+    const colors = ['#ff3d8b', '#41e6ff', '#ffb547', '#ffffff', '#2fd27a', '#e8263c'];
+    const P = Array.from({ length: 220 }, () => ({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.45,
+      vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 17 - 4,
+      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4,
+      w: 6 + Math.random() * 7, h: 4 + Math.random() * 5, c: colors[(Math.random() * colors.length) | 0]
+    }));
+    const t0 = performance.now();
+    (function step(now) {
+      g.clearRect(0, 0, innerWidth, innerHeight);
+      for (const p of P) {
+        p.vy += 0.42; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+      }
+      if (now - t0 < 4200) requestAnimationFrame(step); else g.clearRect(0, 0, innerWidth, innerHeight);
+    })(t0);
+  }
+
+  /* ---------- menu + question ---------- */
+  const scrim = $('#scrim'), menu = $('#menu'), ask = $('#ask');
+  const yes = $('#yes'), no = $('#no'), choices = $('#choices');
+  function openMenu() { scrim.hidden = false; menu.hidden = false; menu.scrollTop = 0; $('#close-menu').focus({ preventScroll: true }); }
+  function closeMenu() { menu.hidden = true; if (ask.hidden) scrim.hidden = true; }
+
+  const NO_LINES = ['No', 'Are you sure?', 'Megan, please', 'Ryan would say yes', 'Allie??', 'Sean, buddy', 'Joanne. Bill. Help.', 'It has 512GB of RAM', 'Think of the tabs', 'This button is tired', 'Just press yes', 'There is no no', 'Okay this is getting sad'];
+  let noCount = 0, lastDodge = 0;
+
+  function resetNo() {
+    noCount = 0;
+    no.classList.remove('loose'); no.style.left = ''; no.style.top = '';
+    no.textContent = NO_LINES[0];
+    choices.appendChild(no);
+    yes.style.setProperty('--grow', 1);
+    $('#attempts').textContent = '';
+  }
+  function openAsk() {
+    closeMenu();
+    resetNo();
+    $('#ask-q').hidden = false; $('#ask-yes').hidden = true;
+    scrim.hidden = false; ask.hidden = false;
+    yes.focus({ preventScroll: true });
+  }
+  function closeAsk() { ask.hidden = true; resetNo(); scrim.hidden = true; }
+
+  function dodge(fx, fy) {
+    const now = performance.now();
+    if (now - lastDodge < 140) return;
+    lastDodge = now;
+    if (!no.classList.contains('loose')) {
+      const r = no.getBoundingClientRect();
+      document.body.appendChild(no);
+      no.classList.add('loose');
+      no.style.left = r.left + 'px'; no.style.top = r.top + 'px';
+      void no.offsetWidth;
+    }
+    noCount++;
+    no.textContent = NO_LINES[Math.min(noCount, NO_LINES.length - 1)];
+    const bw = no.offsetWidth, bh = no.offsetHeight, pad = 18;
+    const vw = innerWidth, vh = innerHeight;
+    const yr = yes.getBoundingClientRect();
+    let x = pad, y = pad, tries = 0, far;
+    do {
+      x = pad + Math.random() * Math.max(1, vw - bw - pad * 2);
+      y = pad + 40 + Math.random() * Math.max(1, vh - bh - pad * 2 - 80);
+      const cx = x + bw / 2, cy = y + bh / 2;
+      const overYes = cx > yr.left - bw && cx < yr.right + bw && cy > yr.top - bh && cy < yr.bottom + bh;
+      far = Math.hypot(cx - fx, cy - fy) > Math.min(vw, vh) * 0.38 && !overYes;
+      tries++;
+    } while (!far && tries < 40);
+    no.style.left = x + 'px'; no.style.top = y + 'px';
+    yes.style.setProperty('--grow', Math.min(1 + noCount * 0.13, 2.3).toFixed(2));
+    $('#attempts').textContent = 'Attempts to say no: ' + noCount;
+  }
+  const centerOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+  no.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') dodge(e.clientX, e.clientY); });
+  no.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.touches[0]; dodge(t.clientX, t.clientY); }, { passive: false });
+  no.addEventListener('pointerdown', (e) => { e.preventDefault(); dodge(e.clientX, e.clientY); });
+  no.addEventListener('click', (e) => { e.preventDefault(); lastDodge = 0; dodge(...centerOf(no)); });
+  document.addEventListener('pointermove', (e) => {
+    if (ask.hidden || e.pointerType !== 'mouse') return;
+    const [cx, cy] = centerOf(no);
+    if (Math.hypot(e.clientX - cx, e.clientY - cy) < 85) dodge(e.clientX, e.clientY);
+  });
+
+  yes.addEventListener('click', () => {
+    no.classList.remove('loose'); choices.appendChild(no);
+    $('#ask-q').hidden = true; $('#ask-yes').hidden = false;
+    confetti();
+    if (api) api.celebrate();
+  });
+  $('#back').addEventListener('click', closeAsk);
+  ask.addEventListener('click', (e) => { if (e.target === ask && !$('#ask-q').hidden) toast('There is no escape. Only yes.'); });
+  $('#open-menu').addEventListener('click', openMenu);
+  $('#open-ask').addEventListener('click', openAsk);
+  $('#close-menu').addEventListener('click', closeMenu);
+  $('#items').addEventListener('click', (e) => { if (e.target.closest('[data-ask]')) openAsk(); });
+  scrim.addEventListener('click', () => {
+    if (!ask.hidden) { if (!$('#ask-q').hidden) toast('There is no escape. Only yes.'); else closeAsk(); }
+    else closeMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!ask.hidden && !$('#ask-q').hidden) toast('There is no escape. Only yes.');
+    else if (!ask.hidden) closeAsk();
+    else if (!menu.hidden) closeMenu();
+  });
+
+  function enter() {
+    const intro = $('#intro');
+    intro.classList.add('gone');
+    setTimeout(() => { intro.hidden = true; }, 820);
+    $('#hud').hidden = false; $('#brand').hidden = false;
+    if (sceneTried) startScene(); else wantEnter = true;
+  }
+  $('#enter').addEventListener('click', enter);
+
+  const actions = {
+    menu: openMenu,
+    ask: openAsk,
+    car: () => { if (api) api.flashCar(); honk(); toast('Car not included. The Cybertruck is item 07.'); },
+    tree: () => toast('Tree: free. Everything under it: see menu.'),
+    billboard: () => toast('RAM is, in fact, a love language.')
+  };
+
+  /* ---------- 3D scene ---------- */
+  // canvas sign textures need the web fonts present before they are drawn
+  let api = null, wantEnter = false, sceneTried = false;
+  const fontsReady = document.fonts && document.fonts.load
+    ? Promise.race([Promise.all(['100px Yellowtail', '100px Bungee'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {})
+    : Promise.resolve();
+  fontsReady.then(() => {
+    sceneTried = true;
+    try { api = buildScene(actions); } catch (err) { console.warn('3D scene unavailable:', err); document.body.classList.add('no-webgl'); }
+    if (wantEnter) startScene();
+  });
+  function startScene() {
+    if (api) { api.enter(); $('#labels').hidden = false; }
+    else $('#hint').textContent = 'Your browser skipped the 3D part. The list still works.';
+  }
+
+  function buildScene(actions) {
+    if (!window.THREE) throw new Error('three.js did not load');
+    const T = THREE;
+    const canvas = $('#scene');
+    const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    let pr = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
+    renderer.setPixelRatio(pr);
+    const vw = () => canvas.clientWidth || innerWidth, vh = () => canvas.clientHeight || innerHeight;
+    renderer.setSize(vw(), vh(), false);
+
+    let seed = 1225;
+    const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const pick = (a) => a[(rnd() * a.length) | 0];
+
+    const scene = new T.Scene();
+    scene.background = new T.Color(0x070618);
+    scene.fog = new T.FogExp2(0x0b0922, 0.042);
+    const camera = new T.PerspectiveCamera(50, vw() / vh(), 0.1, 150);
+
+    scene.add(new T.HemisphereLight(0x6a5cc0, 0x08070f, 0.55));
+    scene.add(new T.AmbientLight(0x2a2450, 0.5));
+    const moon = new T.DirectionalLight(0x7f8cff, 0.35); moon.position.set(-5, 12, 6); scene.add(moon);
+
+    function canvasTex(w, h, draw) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); draw(g, w, h);
+      const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+    }
+    const glowMat = (map, extra) => new T.MeshBasicMaterial(Object.assign({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }, extra || {}));
+    function neon(w, h, lines, blur) {
+      blur = blur || 26;
+      return canvasTex(w, h, (g) => {
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        for (const L of lines) {
+          g.font = L.font;
+          g.shadowColor = L.color;
+          g.shadowBlur = blur * 2.2; g.fillStyle = L.color; g.fillText(L.t, L.x, L.y);
+          g.shadowBlur = blur; g.fillText(L.t, L.x, L.y);
+          g.shadowBlur = blur * 0.3; g.fillStyle = L.core || '#fff'; g.fillText(L.t, L.x, L.y);
+        }
+      });
+    }
+    const box = (w, h, d, mat) => new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+    const boardMat = new T.MeshStandardMaterial({ color: 0x110e1f, roughness: 0.6, metalness: 0.3 });
+    function blade(tex, w, h) {
+      const g = new T.Group();
+      const b = box(w + 0.15, h + 0.2, 0.1, boardMat); g.add(b);
+      const p = new T.Mesh(new T.PlaneGeometry(w, h), glowMat(tex)); p.position.z = 0.06; g.add(p);
+      const p2 = p.clone(); p2.position.z = -0.06; p2.rotation.y = Math.PI; g.add(p2);
+      g.userData.glow = p.material; return g;
+    }
+
+    /* ground: mirror under a puddle-masked asphalt layer */
+    let reflector = null;
+    if (T.Reflector) {
+      reflector = new T.Reflector(new T.PlaneGeometry(80, 80), {
+        clipBias: 0.003, textureWidth: vw() * pr * 0.5, textureHeight: vh() * pr * 0.5, color: 0x8b8a9e
+      });
+      reflector.rotation.x = -Math.PI / 2; scene.add(reflector);
+    }
+    const puddles = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = 'rgb(178,178,178)'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 80; i++) {
+        const x = w / 2 + (rnd() - 0.5) * w * 0.55, y = h / 2 + (rnd() - 0.5) * h * 0.5, r = 18 + rnd() * 100;
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(28,28,28,1)'); gr.addColorStop(0.7, 'rgba(60,60,60,.8)'); gr.addColorStop(1, 'rgba(178,178,178,0)');
+        g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * (0.5 + rnd() * 0.6), rnd() * 3, 0, Math.PI * 2); g.fill();
+      }
+      for (let i = 0; i < 9000; i++) { const v = 150 + rnd() * 90 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    });
+    const asphalt = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshStandardMaterial({
+      color: 0x0d0c16, roughness: 0.92, transparent: !!reflector, alphaMap: reflector ? puddles : null, depthWrite: !reflector
+    }));
+    asphalt.rotation.x = -Math.PI / 2; asphalt.position.y = 0.004; scene.add(asphalt);
+
+    /* buildings */
+    function windows(cols, rows) {
+      return canvasTex(cols * 32, rows * 40, (g, w, h) => {
+        g.fillStyle = '#0d0c1c'; g.fillRect(0, 0, w, h);
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const lit = rnd() < 0.36;
+          g.globalAlpha = lit ? 0.45 + rnd() * 0.55 : 1;
+          g.fillStyle = lit ? pick(['#ffcf7a', '#ffe3a8', '#9fd8ff', '#ff9ec7', '#fff1d0', '#ffcf7a']) : '#17162c';
+          g.fillRect(c * 32 + 6, r * 40 + 7, 20, 26);
+          if (lit && rnd() < 0.35) { g.globalAlpha = 1; g.fillStyle = 'rgba(10,8,20,.55)'; g.fillRect(c * 32 + 6, r * 40 + 7, 20, 10 + rnd() * 10); }
+        }
+        g.globalAlpha = 1;
+      });
+    }
+    const wallMat = new T.MeshStandardMaterial({ color: 0x15132a, roughness: 0.95 });
+    const blinkers = [];
+    function building(x, z, w, h, d, rotY) {
+      const tex = windows(Math.max(3, Math.round(w * 1.5)), Math.max(4, Math.round(h * 1.25)));
+      const front = new T.MeshStandardMaterial({ color: 0x17152c, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.62 });
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), [wallMat, wallMat, wallMat, wallMat, front, wallMat]);
+      m.position.set(x, h / 2, z); m.rotation.y = rotY || 0; scene.add(m);
+      if (h > 12) {
+        const bl = new T.Mesh(new T.SphereGeometry(0.12, 8, 6), new T.MeshBasicMaterial({ color: 0xff2a3a, fog: false }));
+        bl.position.set(x, h + 0.9, z); scene.add(bl);
+        const mast = box(0.05, 0.9, 0.05, wallMat); mast.position.set(x, h + 0.45, z); scene.add(mast);
+        blinkers.push(bl);
+      }
+    }
+    [[-12.5, 5, 11], [-6.5, 5.5, 8.5], [-1.5, 4.6, 13], [3.5, 5, 9.5], [8.6, 5, 15], [13.6, 4.6, 10]].forEach(([x, w, h]) => building(x, -8, w, h, 4));
+    [[-3, 5.5, 9], [2.6, 5.4, 12]].forEach(([z, w, h]) => building(-9.6, z, w, h, 4, Math.PI / 2));
+    [[-3.2, 5.5, 11], [2.4, 5.4, 8]].forEach(([z, w, h]) => building(9.6, z, w, h, 4, -Math.PI / 2));
+
+    /* neon signage on the street */
+    const hot = blade(neon(256, 1152, 'HOT GIFTS'.split('').map((ch, i) => ({ t: ch, x: 128, y: 70 + i * 126, font: '110px Bungee, Impact, sans-serif', color: '#ff3d8b', core: '#ffd9ea' }))), 0.8, 3.6);
+    hot.position.set(-7.0, 5.4, 1.6); scene.add(hot);
+    const arm1 = box(0.6, 0.06, 0.06, boardMat); arm1.position.set(-7.3, 7.25, 1.6); scene.add(arm1);
+    const ram = blade(neon(256, 820, '512GB'.split('').map((ch, i) => ({ t: ch, x: 128, y: 86 + i * 160, font: '130px Bungee, Impact, sans-serif', color: '#41e6ff', core: '#e2fbff' }))), 0.8, 2.56);
+    ram.position.set(7.0, 4.5, 1.3); scene.add(ram);
+    const arm2 = box(0.6, 0.06, 0.06, boardMat); arm2.position.set(7.3, 5.85, 1.3); scene.add(arm2);
+
+    const bill = new T.Group();
+    const billBoard = box(5.6, 2.2, 0.12, boardMat); bill.add(billBoard);
+    const billGlow = new T.Mesh(new T.PlaneGeometry(5.4, 2.03), glowMat(neon(1024, 384, [
+      { t: 'RAM IS A', x: 512, y: 112, font: '120px Bungee, Impact, sans-serif', color: '#ffb547', core: '#fff3dc' },
+      { t: 'LOVE LANGUAGE', x: 512, y: 270, font: '90px Bungee, Impact, sans-serif', color: '#ffb547', core: '#fff3dc' }
+    ]), { side: T.FrontSide }));
+    billGlow.position.z = 0.07; bill.add(billGlow);
+    bill.position.set(-1.5, 8.6, -5.88); bill.userData.action = 'billboard'; scene.add(bill);
+
+    const returns = new T.Mesh(new T.PlaneGeometry(3.2, 0.95), glowMat(neon(1024, 300, [{ t: 'No Returns', x: 512, y: 150, font: '180px Yellowtail, cursive', color: '#ff3d8b', core: '#ffe6f1' }])));
+    returns.position.set(-6.5, 3.3, -5.92); scene.add(returns);
+    const open = new T.Mesh(new T.PlaneGeometry(2.4, 0.8), glowMat(neon(768, 256, [
+      { t: 'OPEN', x: 220, y: 128, font: '120px Bungee, Impact, sans-serif', color: '#ff2a3a', core: '#ffd6d9' },
+      { t: '24/7', x: 590, y: 128, font: '110px Bungee, Impact, sans-serif', color: '#3d7bff', core: '#dbe6ff' }
+    ])));
+    open.position.set(3.5, 2.5, -5.92); scene.add(open);
+
+    const pinkLight = new T.PointLight(0xff3d8b, 2.2, 11); pinkLight.position.set(-6.0, 4.6, 2.2); scene.add(pinkLight);
+    const cyanLight = new T.PointLight(0x41e6ff, 2.0, 11); cyanLight.position.set(6.0, 4.2, 2); scene.add(cyanLight);
+    const amberLight = new T.PointLight(0xffb547, 1.4, 12); amberLight.position.set(-1.5, 7.5, -4.5); scene.add(amberLight);
+
+    /* the stand */
+    const cart = new T.Group(); scene.add(cart);
+    const wood = new T.MeshStandardMaterial({ color: 0x6b3d22, roughness: 0.75 });
+    const darkWood = new T.MeshStandardMaterial({ color: 0x2e1a0f, roughness: 0.6 });
+    const panelTex = canvasTex(1024, 300, (g, w, h) => {
+      g.fillStyle = '#6b3d22'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#62381f' : '#754428'; g.fillRect(0, i * 50, w, 48); g.fillStyle = '#3d2213'; g.fillRect(0, i * 50 + 48, w, 2); }
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#f6e7c8'; g.font = '76px Bungee, Impact, sans-serif'; g.fillText('LATE NIGHT GIFTS', w / 2, 125);
+      g.font = '38px Bungee, Impact, sans-serif'; g.fillStyle = '#ffcf7a'; g.fillText('NO BUDGET TOO BIG', w / 2, 225);
+    });
+    const panelMat = new T.MeshStandardMaterial({ map: panelTex, roughness: 0.7, emissive: 0x6a4a3a, emissiveMap: panelTex });
+    const body = new T.Mesh(new T.BoxGeometry(3.3, 0.95, 1.3), [wood, wood, darkWood, darkWood, panelMat, wood]);
+    body.position.y = 0.73; cart.add(body);
+    const counter = box(3.6, 0.08, 1.7, darkWood); counter.position.y = 1.24; cart.add(counter);
+    const wheelMat = new T.MeshStandardMaterial({ color: 0x3a2516, roughness: 0.8 });
+    [-1.72, 1.72].forEach((x) => {
+      const wh = new T.Mesh(new T.TorusGeometry(0.4, 0.06, 8, 28), wheelMat); wh.position.set(x, 0.46, 0); wh.rotation.y = Math.PI / 2; cart.add(wh);
+      for (let s = 0; s < 4; s++) { const sp = box(0.04, 0.8, 0.04, wheelMat); sp.position.set(x, 0.46, 0); sp.rotation.x = s * Math.PI / 4; cart.add(sp); }
+    });
+    const postMat = new T.MeshStandardMaterial({ color: 0x24160d, roughness: 0.7 });
+    [[-1.6, -0.72], [1.6, -0.72], [-1.6, 0.72], [1.6, 0.72]].forEach(([x, z]) => {
+      const p = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 1.42, 8), postMat); p.position.set(x, 1.95, z); cart.add(p);
+    });
+    const stripes = canvasTex(512, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#f4efe6' : '#c8102e'; g.fillRect(i * 32, 0, 32, h); } });
+    const stripeMat = new T.MeshStandardMaterial({ map: stripes, roughness: 0.8, emissive: 0x3a2020, emissiveMap: stripes });
+    const roof = new T.Mesh(new T.BoxGeometry(4.0, 0.1, 2.1), [darkWood, darkWood, stripeMat, darkWood, stripeMat, darkWood]);
+    roof.position.y = 2.7; roof.rotation.x = 0.1; cart.add(roof);
+    const fringeTex = canvasTex(1024, 96, (g, w, h) => {
+      for (let i = 0; i < 16; i++) {
+        g.fillStyle = i % 2 ? '#f4efe6' : '#c8102e';
+        g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + 64, 0); g.lineTo(i * 64 + 64, 52);
+        g.arc(i * 64 + 32, 52, 32, 0, Math.PI); g.closePath(); g.fill();
+      }
+    });
+    const fringe = new T.Mesh(new T.PlaneGeometry(4.0, 0.2), new T.MeshStandardMaterial({ map: fringeTex, transparent: true, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.8, emissive: 0x3a2020, emissiveMap: fringeTex }));
+    fringe.position.set(0, 2.49, 1.07); cart.add(fringe);
+
+    const noren = [];
+    ['J', 'A', 'C', 'K', "'S"].forEach((ch, i) => {
+      const tex = canvasTex(256, 200, (g, w, h) => {
+        g.fillStyle = '#1b2a5c'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#f4efe6'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '120px Bungee, Impact, sans-serif'; g.fillText(ch, w / 2, h / 2 + 6);
+      });
+      const m = new T.Mesh(new T.PlaneGeometry(0.66, 0.44), new T.MeshStandardMaterial({ map: tex, side: T.DoubleSide, roughness: 0.95, emissive: 0x404a70, emissiveMap: tex }));
+      const pivot = new T.Group(); pivot.position.set(-1.42 + i * 0.71, 2.4, 1.0);
+      m.position.y = -0.22; pivot.add(m); cart.add(pivot); noren.push(pivot);
+    });
+
+    const sign = new T.Group();
+    const sBoard = box(3.9, 1.25, 0.12, boardMat); sign.add(sBoard);
+    const sGlow = new T.Mesh(new T.PlaneGeometry(3.8, 1.19), glowMat(neon(1024, 320, [
+      { t: "Jack's List", x: 512, y: 135, font: '170px Yellowtail, cursive', color: '#ff3d8b', core: '#ffe6f1' },
+      { t: 'GIFTS · OPEN LATE', x: 512, y: 272, font: '44px Bungee, Impact, sans-serif', color: '#41e6ff', core: '#e2fbff' }
+    ], 22), { side: T.FrontSide }));
+    sGlow.position.z = 0.07; sign.add(sGlow);
+    [-1.4, 1.4].forEach((x) => { const p = box(0.05, 0.35, 0.05, postMat); p.position.set(x, -0.75, 0); sign.add(p); });
+    sign.position.set(0, 3.55, 0.2); sign.userData.action = 'menu'; cart.add(sign);
+
+    const lanternMat = new T.MeshStandardMaterial({ color: 0xc81e1e, emissive: 0xff3a18, emissiveIntensity: 1.1, roughness: 0.6 });
+    const lanterns = [];
+    [-1.95, 1.95].forEach((x) => {
+      const l = new T.Mesh(new T.SphereGeometry(0.2, 16, 12), lanternMat); l.scale.y = 1.25; l.position.set(x, 2.15, 0.95); cart.add(l); lanterns.push(l);
+      const cap = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.05, 12), postMat); cap.position.set(x, 2.43, 0.95); cart.add(cap);
+    });
+    const warm = new T.PointLight(0xffa860, 2.3, 6.5); warm.position.set(0, 2.2, 0.5); cart.add(warm);
+    const fill = new T.PointLight(0xffb070, 1.1, 6); fill.position.set(0, 1.0, 2.4); cart.add(fill);
+
+    const metal = new T.MeshStandardMaterial({ color: 0x3a3d44, roughness: 0.4, metalness: 0.6 });
+    const pot = new T.Mesh(new T.CylinderGeometry(0.26, 0.22, 0.3, 20), metal); pot.position.set(-1.0, 1.43, 0.1); cart.add(pot);
+    const puffTex = canvasTex(64, 64, (g) => {
+      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    });
+    const puffs = Array.from({ length: 12 }, (_, i) => {
+      const s = new T.Sprite(new T.SpriteMaterial({ map: puffTex, color: 0xfff4ea, transparent: true, opacity: 0, depthWrite: false }));
+      s.userData.o = i / 12; cart.add(s); return s;
+    });
+    const giftColors = [0xb3122e, 0x0f6b3a, 0xc9a23a, 0x2c3f9e];
+    const ribbon = new T.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5, emissive: 0x222222 });
+    function gift(w, h, d, color, x, y, z, ry) {
+      const g = new T.Group();
+      g.add(box(w, h, d, new T.MeshStandardMaterial({ color, roughness: 0.55 })));
+      const r1 = box(w + 0.01, h + 0.01, 0.06, ribbon); const r2 = box(0.06, h + 0.01, d + 0.01, ribbon); g.add(r1, r2);
+      g.position.set(x, y + h / 2, z); g.rotation.y = ry; return g;
+    }
+    cart.add(gift(0.3, 0.22, 0.3, giftColors[0], -0.45, 1.28, -0.2, 0.3), gift(0.22, 0.16, 0.22, giftColors[1], -0.42, 1.5, -0.2, -0.2));
+    scene.add(gift(0.8, 0.55, 0.7, giftColors[0], -2.55, 0, 0.7, 0.2), gift(0.6, 0.45, 0.55, giftColors[1], -2.5, 0.55, 0.65, -0.3),
+      gift(0.42, 0.34, 0.42, giftColors[2], -2.55, 1.0, 0.7, 0.5), gift(0.55, 0.4, 0.5, giftColors[3], -3.35, 0, 1.25, -0.6));
+
+    /* the Mac Studio, on display */
+    const mac = new T.Group();
+    const alu = new T.MeshStandardMaterial({ color: 0xa9adb6, roughness: 0.3, metalness: 0.45 });
+    const macGeo = T.RoundedBoxGeometry ? new T.RoundedBoxGeometry(0.78, 0.36, 0.78, 4, 0.08) : new T.BoxGeometry(0.78, 0.36, 0.78);
+    const macBody = new T.Mesh(macGeo, alu); macBody.position.y = 0.2; mac.add(macBody);
+    const portMat = new T.MeshBasicMaterial({ color: 0x1a1b1f });
+    [[-0.24, 0.06], [-0.16, 0.06]].forEach(([x]) => { const p = box(0.05, 0.022, 0.01, portMat); p.position.set(x, 0.13, 0.391); mac.add(p); });
+    const sd = box(0.1, 0.012, 0.01, portMat); sd.position.set(0.1, 0.13, 0.391); mac.add(sd);
+    const led = new T.Mesh(new T.SphereGeometry(0.012, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff })); led.position.set(0.3, 0.13, 0.392); mac.add(led);
+    const turntable = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, 0.04, 40), new T.MeshStandardMaterial({ color: 0x15151c, roughness: 0.3, metalness: 0.5 }));
+    turntable.position.y = 0.0;
+    const ring = new T.Mesh(new T.TorusGeometry(0.52, 0.014, 8, 64), new T.MeshBasicMaterial({ color: 0x8ff3ff }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.02;
+    const stand = new T.Group(); stand.add(turntable, ring, mac);
+    stand.position.set(0.62, 1.3, 0.15); stand.userData.action = 'ask'; cart.add(stand);
+    const macSpot = new T.SpotLight(0xd8f4ff, 0.9, 4, 0.55, 0.6); macSpot.position.set(0.62, 2.45, 0.8);
+    macSpot.target = macBody; cart.add(macSpot);
+
+    /* tree */
+    const tree = new T.Group();
+    const needles = new T.MeshStandardMaterial({ color: 0x0d4a2a, roughness: 0.85 });
+    [[0.8, 0.9, 0.75], [0.62, 0.8, 1.3], [0.42, 0.62, 1.8]].forEach(([r, h, y]) => { const c = new T.Mesh(new T.ConeGeometry(r, h, 18), needles); c.position.y = y; tree.add(c); });
+    const trunk = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 0.35, 8), wood); trunk.position.y = 0.17; tree.add(trunk);
+    const star = new T.Mesh(new T.OctahedronGeometry(0.15), new T.MeshBasicMaterial({ color: 0xffe08a })); star.position.y = 2.2; tree.add(star);
+    tree.position.set(2.45, 0, -0.75); tree.userData.action = 'tree'; scene.add(tree);
+
+    /* the car */
+    const car = new T.Group();
+    const prof = new T.Shape();
+    [[-2.2, 0.3], [2.2, 0.3], [2.26, 0.66], [1.25, 0.86], [0.5, 0.96], [-0.3, 1.36], [-1.2, 1.34], [-2.05, 0.96], [-2.26, 0.8]].forEach(([x, y], i) => i ? prof.lineTo(x, y) : prof.moveTo(x, y));
+    const bodyGeo = new T.ExtrudeGeometry(prof, { depth: 1.8, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 4 });
+    bodyGeo.translate(0, 0, -0.9);
+    const paint = new T.MeshPhysicalMaterial({ color: 0x9b1020, metalness: 0.3, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
+    car.add(new T.Mesh(bodyGeo, paint));
+    const cab = new T.Shape();
+    [[0.42, 0.98], [-0.3, 1.31], [-1.17, 1.29], [-1.95, 0.99]].forEach(([x, y], i) => i ? cab.lineTo(x, y) : cab.moveTo(x, y));
+    const glassGeo = new T.ExtrudeGeometry(cab, { depth: 1.92, bevelEnabled: false }); glassGeo.translate(0, 0, -0.96);
+    car.add(new T.Mesh(glassGeo, new T.MeshStandardMaterial({ color: 0x0a0d16, roughness: 0.05, metalness: 0.9 })));
+    const tire = new T.MeshStandardMaterial({ color: 0x111114, roughness: 0.9 });
+    const rim = new T.MeshStandardMaterial({ color: 0xb8bcc6, roughness: 0.3, metalness: 0.8 });
+    [[1.38, 0.95], [1.38, -0.95], [-1.38, 0.95], [-1.38, -0.95]].forEach(([x, z]) => {
+      const t = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.26, 24), tire); t.rotation.x = Math.PI / 2; t.position.set(x, 0.36, z); car.add(t);
+      const r = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.27, 16), rim); r.rotation.x = Math.PI / 2; r.position.set(x, 0.36, z); car.add(r);
+    });
+    const headMat = new T.MeshBasicMaterial({ color: 0xfff3d6 });
+    const tailMat = new T.MeshBasicMaterial({ color: 0xff2a36 });
+    [0.6, -0.6].forEach((z) => {
+      const h = box(0.04, 0.09, 0.34, headMat); h.position.set(2.27, 0.6, z); car.add(h);
+      const t = box(0.04, 0.08, 0.38, tailMat); t.position.set(-2.29, 0.74, z); car.add(t);
+    });
+    const plate = new T.Mesh(new T.PlaneGeometry(0.52, 0.16), new T.MeshStandardMaterial({ roughness: 0.5, emissive: 0x777777, map: canvasTex(256, 80, (g, w, h) => {
+      g.fillStyle = '#f2f2ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b2a5c'; g.font = '38px Bungee, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RAM 512', w / 2, h / 2 + 3);
+    }) }));
+    plate.material.emissiveMap = plate.material.map;
+    plate.position.set(2.3, 0.44, 0); plate.rotation.y = Math.PI / 2; car.add(plate);
+    const beamTex = canvasTex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const beamGeo = new T.ConeGeometry(1.5, 7, 24, 1, true); beamGeo.translate(0, -3.5, 0); beamGeo.rotateZ(Math.PI / 2); beamGeo.rotateZ(-0.09);
+    const beamMat = new T.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.07, alphaMap: beamTex, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+    [0.6, -0.6].forEach((z) => { const b = new T.Mesh(beamGeo, beamMat); b.position.set(2.28, 0.6, z); car.add(b); });
+    const carSpot = new T.SpotLight(0xfff2d0, 2.2, 16, 0.5, 0.5); carSpot.position.set(2.3, 0.7, 0);
+    const carTarget = new T.Object3D(); carTarget.position.set(8, -0.4, 0); car.add(carSpot, carTarget); carSpot.target = carTarget;
+    car.position.set(4.3, 0, 0.9); car.rotation.y = -2.3; car.userData.action = 'car'; scene.add(car);
+
+    /* string lights + tree bulbs */
+    const bulbs = [];
+    const wireMat = new T.LineBasicMaterial({ color: 0x08070c });
+    [{ a: [-7.6, 5.4, 1.8], b: [7.6, 5.8, 1.2], sag: 1.0, n: 30 }, { a: [-7.6, 6.7, -2.4], b: [7.6, 6.3, -3.2], sag: 1.2, n: 30 }, { a: [-7.6, 4.6, -4.6], b: [7.6, 4.9, -4.9], sag: 0.8, n: 28 }]
+      .forEach(({ a, b, sag, n }) => {
+        const pts = [];
+        for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push(new T.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * (1 - (2 * t - 1) ** 2), a[2] + (b[2] - a[2]) * t)); }
+        scene.add(new T.Line(new T.BufferGeometry().setFromPoints(pts), wireMat));
+        for (let i = 1; i < n; i++) { const t = i / n; bulbs.push(new T.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * (1 - (2 * t - 1) ** 2) - 0.08, a[2] + (b[2] - a[2]) * t)); }
+      });
+    for (let i = 0; i < 34; i++) {
+      const tier = [[0.8, 0.9, 0.75], [0.62, 0.8, 1.3], [0.42, 0.62, 1.8]][i % 3];
+      const f = 0.15 + rnd() * 0.7, ang = rnd() * Math.PI * 2, r = tier[0] * (1 - f) + 0.03;
+      bulbs.push(new T.Vector3(2.45 + Math.cos(ang) * r, tier[2] - tier[1] / 2 + f * tier[1], -0.75 + Math.sin(ang) * r));
+    }
+    const palette = [new T.Color(1, 0.3, 0.28), new T.Color(0.35, 1, 0.5), new T.Color(1, 0.82, 0.35), new T.Color(0.45, 0.7, 1), new T.Color(1, 0.55, 0.85)];
+    const bulbMesh = new T.InstancedMesh(new T.SphereGeometry(0.055, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), bulbs.length);
+    const m4 = new T.Matrix4(), bulbBase = [], tmpC = new T.Color();
+    bulbs.forEach((p, i) => { m4.makeTranslation(p.x, p.y, p.z); bulbMesh.setMatrixAt(i, m4); const c = palette[i % palette.length]; bulbBase.push(c); bulbMesh.setColorAt(i, c); });
+    scene.add(bulbMesh);
+
+    /* snow */
+    const N = coarse ? 1100 : 2400;
+    const snowPos = new Float32Array(N * 3), snowSpd = new Float32Array(N);
+    for (let i = 0; i < N; i++) { snowPos[i * 3] = (rnd() - 0.5) * 34; snowPos[i * 3 + 1] = rnd() * 16; snowPos[i * 3 + 2] = -10 + rnd() * 22; snowSpd[i] = 0.4 + rnd() * 0.8; }
+    const snowGeo = new T.BufferGeometry(); snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
+    const snow = new T.Points(snowGeo, new T.PointsMaterial({ size: 0.085, map: puffTex, transparent: true, depthWrite: false, color: 0xdfe4ff, opacity: 0.9 }));
+    scene.add(snow);
+
+    /* post */
+    let composer = null, bloom = null, useBloom = !!(T.EffectComposer && T.UnrealBloomPass);
+    if (useBloom) {
+      composer = new T.EffectComposer(renderer);
+      composer.setPixelRatio(pr); composer.setSize(vw(), vh());
+      composer.addPass(new T.RenderPass(scene, camera));
+      bloom = new T.UnrealBloomPass(new T.Vector2(vw() / 2, vh() / 2), 0.95, 0.55, 0.45);
+      composer.addPass(bloom);
+    }
+
+    /* camera rig */
+    const target = new T.Vector3(0, 1.6, 0);
+    let R = 7.5, basePitch = 0.14, swayAmp = 0;
+    function frame() {
+      const a = vw() / vh();
+      camera.aspect = a;
+      camera.fov = a < 0.8 ? 62 : a < 1.2 ? 55 : 48;
+      const halfW = a < 0.8 ? 2.7 : 5.0;
+      R = Math.max(8.2, halfW / (Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * a));
+      target.y = a < 0.8 ? 1.85 : 1.6;
+      swayAmp = a < 0.8 ? 0.32 : 0.1;
+      camera.updateProjectionMatrix();
+    }
+    frame();
+    let entered = false, enterT = 0, yaw = 0, pitch = basePitch, rad = R;
+    let parX = 0, parY = 0, dragYaw = 0;
+    const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    /* interaction */
+    const clickables = [sign, stand, car, tree, bill];
+    clickables.forEach((o) => { o.userData.base = o.scale.x; o.userData.k = 1; });
+    const ray = new T.Raycaster(), ndc = new T.Vector2();
+    function pickAt(x, y) {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      for (const h of ray.intersectObjects(clickables, true)) { let o = h.object; while (o && !o.userData.action) o = o.parent; if (o) return o; }
+      return null;
+    }
+    let hovered = null, down = null;
+    canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, yaw: dragYaw, moved: false }; });
+    addEventListener('pointerup', (e) => {
+      if (!down) return;
+      const d = down; down = null;
+      if (!d.moved && entered && e.target === canvas) { const o = pickAt(e.clientX, e.clientY); if (o) actions[o.userData.action](); }
+    });
+    addEventListener('pointercancel', () => { down = null; });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') { parX = (e.clientX / innerWidth) * 2 - 1; parY = (e.clientY / innerHeight) * 2 - 1; }
+      if (down) {
+        const dx = e.clientX - down.x;
+        if (Math.abs(dx) > 8 || Math.abs(e.clientY - down.y) > 8) down.moved = true;
+        if (down.moved) dragYaw = T.MathUtils.clamp(down.yaw - dx * 0.004, -0.75, 0.75);
+      } else if (entered && e.pointerType === 'mouse') {
+        hovered = pickAt(e.clientX, e.clientY);
+        canvas.style.cursor = hovered ? 'pointer' : 'grab';
+      }
+    });
+
+    /* HTML hotspot labels pinned to 3D points */
+    const labelsEl = $('#labels');
+    const hotspots = [
+      { text: 'The list', cls: '', pos: new T.Vector3(0, 4.35, 0.25), act: 'menu' },
+      { text: 'The big one', cls: 'pink', pos: new T.Vector3(0.62, 1.95, 0.15), act: 'ask' },
+      { text: '???', cls: 'amber', pos: new T.Vector3(4.3, 1.85, 0.9), act: 'car' }
+    ].map((h) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'hotspot ' + h.cls; b.textContent = h.text;
+      b.addEventListener('click', () => actions[h.act]());
+      labelsEl.appendChild(b); h.el = b; return h;
+    });
+    const pv = new T.Vector3();
+    function placeLabels() {
+      const w = vw(), h = vh();
+      for (const s of hotspots) {
+        pv.copy(s.pos).project(camera);
+        const on = pv.z < 1 && Math.abs(pv.x) < 0.92 && Math.abs(pv.y) < 0.9;
+        s.el.classList.toggle('off', !on);
+        s.el.style.transform = `translate(${((pv.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-pv.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, calc(-100% - 14px))`;
+      }
+    }
+
+    /* loop */
+    let flash = 0, party = 0, last = performance.now(), frames = 0, slowSum = 0, checked = false;
+    const clock0 = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const t = (now - clock0) / 1000;
+
+      if (entered && !checked) {
+        frames++;
+        if (frames > 40) slowSum += dt;
+        if (frames === 160) {
+          checked = true;
+          if (slowSum / 120 > 0.042) { useBloom = false; pr = 1; renderer.setPixelRatio(1); if (reflector) reflector.getRenderTarget().setSize(vw() * 0.4, vh() * 0.4); }
+        }
+      }
+
+      let p = 0;
+      if (entered) p = reduce ? 1 : Math.min(1, (now - enterT) / 2600);
+      const e = ease(p);
+      const idle = reduce ? 0 : t;
+      const sway = Math.sin(idle * 0.18) * swayAmp * e;
+      const yawT = -0.65 * (1 - e) + sway + parX * 0.1 * e + dragYaw * e + (entered ? 0 : Math.sin(idle * 0.1) * 0.25);
+      yaw += (yawT - yaw) * Math.min(1, dt * 3);
+      pitch = basePitch + 0.42 * (1 - e) - parY * 0.03 * e;
+      rad = R * (1 + 1.25 * (1 - e));
+      camera.position.set(target.x + Math.sin(yaw) * rad * Math.cos(pitch), target.y + Math.sin(pitch) * rad, target.z + Math.cos(yaw) * rad * Math.cos(pitch));
+      camera.lookAt(target.x, target.y + 0.25 * (1 - e), target.z);
+
+      const motion = reduce ? 0.25 : 1;
+      for (let i = 0; i < N; i++) {
+        const k = i * 3;
+        snowPos[k + 1] -= snowSpd[i] * dt * motion;
+        snowPos[k] += Math.sin(t * 0.7 + i) * dt * 0.15 * motion;
+        if (snowPos[k + 1] < 0) { snowPos[k + 1] = 16; snowPos[k] = (Math.random() - 0.5) * 34; }
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+
+      for (const s of puffs) {
+        const life = (t * 0.32 + s.userData.o) % 1;
+        s.position.set(-1.0 + Math.sin(t + s.userData.o * 9) * 0.12 * life, 1.62 + life * 1.0, 0.1);
+        const sc = 0.22 + life * 0.65; s.scale.set(sc, sc, sc);
+        s.material.opacity = 0.32 * Math.sin(Math.PI * life);
+      }
+      noren.forEach((n, i) => { n.rotation.x = Math.sin(t * 1.3 + i * 0.7) * 0.06 * motion; });
+      stand.rotation.y = t * (0.35 + party * 2) * motion;
+      ring.material.color.setHSL(0.52 + Math.sin(t * 2) * 0.04 + party * Math.sin(t * 6) * 0.5, 1, 0.72);
+      star.rotation.y = t * 0.8; star.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
+      blinkers.forEach((b, i) => { b.visible = ((t + i * 0.6) % 2) < 0.25; });
+      returns.material.opacity = (Math.sin(t * 37) > 0.94 || (t % 7) > 6.6) ? 0.25 : 1;
+      lanternMat.emissiveIntensity = 1.05 + Math.sin(t * 2.3) * 0.08;
+
+      if (((now / 120) | 0) % 2 === 0) {
+        for (let i = 0; i < bulbs.length; i++) {
+          const tw = 0.55 + 0.45 * Math.sin(t * (1.5 + (i % 7) * 0.4) + i * 1.7);
+          const c = party > 0 ? palette[(i + ((t * 8) | 0)) % palette.length] : bulbBase[i];
+          bulbMesh.setColorAt(i, tmpC.setRGB(c.r * tw, c.g * tw, c.b * tw));
+        }
+        bulbMesh.instanceColor.needsUpdate = true;
+      }
+
+      if (flash > 0) flash = Math.max(0, flash - dt);
+      const f = flash > 0 ? (Math.sin(flash * 40) > 0 ? 1 : 0.2) : 0;
+      carSpot.intensity = 2.2 + f * 5; beamMat.opacity = 0.07 + f * 0.12;
+      if (party > 0) party = Math.max(0, party - dt / 6);
+
+      for (const o of clickables) {
+        const k = (o === hovered ? 1.05 : 1);
+        o.userData.k += (k - o.userData.k) * Math.min(1, dt * 10);
+        o.scale.setScalar(o.userData.base * o.userData.k);
+      }
+
+      if (useBloom && composer) composer.render(); else renderer.render(scene, camera);
+      if (entered) placeLabels();
+      requestAnimationFrame(tick);
+    }
+
+    function resize() {
+      const w = vw(), h = vh();
+      renderer.setSize(w, h, false);
+      if (composer) { composer.setSize(w, h); bloom.setSize(w / 2, h / 2); }
+      if (reflector) reflector.getRenderTarget().setSize(w * pr * 0.5, h * pr * 0.5);
+      frame();
+    }
+    addEventListener('resize', resize);
+    requestAnimationFrame(tick);
+
+    return {
+      enter() { entered = true; enterT = performance.now(); canvas.style.cursor = 'grab'; },
+      flashCar() { flash = 1.2; },
+      celebrate() { party = 1; }
+    };
+  }
+})();
+</script>
