@@ -118,6 +118,25 @@ button, a { touch-action: manipulation; }
   font-family: var(--display); font-size: clamp(.95rem, 3.9vw, 1.3rem); line-height: 1.25; color: #fff3dc; text-wrap: balance;
   text-shadow: 0 0 10px rgba(255,181,71,.85), 0 0 26px rgba(255,181,71,.5), 0 2px 6px rgba(0,0,0,.8);
 }
+.radio {
+  position: fixed; z-index: 12; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  width: 218px; display: grid; gap: 6px; padding: 8px;
+  background: rgba(7,6,26,.88); border: 1.5px solid var(--pink); border-radius: 14px;
+  box-shadow: 0 0 18px rgba(255,61,139,.35); transition: transform .5s cubic-bezier(.2,.9,.3,1.1), opacity .4s ease;
+}
+.radio.pre { transform: translateY(calc(100% + 60px)); opacity: 0; pointer-events: none; }
+@media (max-width: 820px) { .radio { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } }
+.radio-head { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.radio-name { font-family: var(--display); font-size: .8rem; letter-spacing: .08em; color: #ffe8f2; text-shadow: 0 0 8px var(--pink); }
+.radio-live { font-family: var(--mono); font-size: .56rem; letter-spacing: .1em; color: var(--pink); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+.radio-head button { margin-left: auto; font-family: var(--mono); font-size: .66rem; color: var(--ink); background: transparent; border: 1px solid var(--muted); border-radius: 999px; padding: .15rem .5rem; cursor: pointer; }
+.radio-head button + button { margin-left: 0; }
+.radio-head button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.radio-screen { width: 200px; height: 200px; border-radius: 8px; overflow: hidden; background: #000; }
+.radio-screen iframe { display: block; width: 200px; height: 200px; border: 0; }
+.radio-now { font-family: var(--mono); font-size: .66rem; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.radio-pill { position: fixed; z-index: 12; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+@media (max-width: 820px) { .radio-pill { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } }
 .hint { font-family: var(--mono); font-size: .74rem; color: var(--muted); letter-spacing: .02em; text-align: center; }
 
 /* 3D hotspot labels */
@@ -269,6 +288,17 @@ button, a { touch-action: manipulation; }
     <p class="sound-note">Sound on. The stand has music.</p>
   </div>
 </section>
+
+<div class="radio pre" id="radio" role="region" aria-label="Jack FM Christmas radio">
+  <div class="radio-head">
+    <span class="radio-name">JACK FM</span><span class="radio-live">ON AIR</span>
+    <button type="button" id="radio-next">Next</button>
+    <button type="button" id="radio-min" aria-label="Hide the radio (pauses the music)">Hide</button>
+  </div>
+  <div class="radio-screen"><div id="yt"></div></div>
+  <div class="radio-now" id="radio-now">Tuning in. Tap play if it doesn’t start.</div>
+</div>
+<button class="pill radio-pill" id="radio-pill" type="button" hidden>Jack FM: tap to play</button>
 
 <div class="top-ctl" id="top-ctl" hidden>
   <button class="pill" id="sound" type="button" aria-pressed="false">Music: off</button>
@@ -559,12 +589,65 @@ button, a { touch-action: manipulation; }
     $('#k-line').textContent = text;
   }
 
+  // Jack FM: official uploads (artist / VEVO channels) played through YouTube's own player, so YouTube does the licensing.
+  // Where the YouTube player can't load (the claude.ai artifact sandbox), the built-in synth carols play instead.
+  const RADIO = ['Rnil5LyK_B0', 'yXQViqx6GMY', 'E8gmARGvPlI', 'TFsZy9t-qDc', '0bhsXykXxfg', 'N8NcQzMQN_U', 'AN_R4pR1hck', 'wKhRnZZ0cJI', 'vf4ZXBzbAio', 'DkXIJe8CaIc'];
+  let radio = null, radioOn = false, mode = 'pending', introDone = false;
+  const isPlaying = () => mode === 'radio' ? radioOn : music.playing;
+  function startMusic() {
+    if (mode === 'radio') {
+      try {
+        radio.unMute(); radio.setVolume(75);
+        radio.playVideo();
+      } catch (e) { /* player not ready */ }
+    }
+    else if (mode === 'synth') music.start();
+  }
+  function stopMusic() {
+    if (mode === 'radio') { try { radio.pauseVideo(); } catch (e) { /* player not ready */ } }
+    else music.stop();
+  }
+  function useSynth() {
+    if (mode === 'synth') return;
+    mode = 'synth';
+    $('#radio').hidden = true; $('#radio-pill').hidden = true;
+    if (introDone && musicWanted) music.start();
+    renderSound();
+  }
+  window.onYouTubeIframeAPIReady = () => {
+    try {
+      radio = new YT.Player('yt', {
+        width: 200, height: 200, videoId: RADIO[0],
+        playerVars: { playlist: RADIO.join(','), loop: 1, playsinline: 1, rel: 0 },
+        events: {
+          onReady: () => {
+            if (mode === 'synth') return;
+            mode = 'radio';
+            if (introDone && musicWanted) startMusic();
+            renderSound();
+          },
+          onStateChange: (e) => {
+            radioOn = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING;
+            if (e.data === YT.PlayerState.PLAYING) { const d = radio.getVideoData(); $('#radio-now').textContent = 'Now playing: ' + ((d && d.title) || 'Jack FM'); }
+            renderSound();
+          },
+          onError: () => { try { radio.nextVideo(); } catch (err) { useSynth(); } }
+        }
+      });
+    } catch (err) { useSynth(); }
+  };
+  const ytScript = document.createElement('script');
+  ytScript.src = 'https://www.youtube.com/iframe_api';
+  ytScript.onerror = useSynth;
+  document.head.appendChild(ytScript);
+  setTimeout(() => { if (mode === 'pending') useSynth(); }, 6000);
+
   let musicWanted = true;
   try { musicWanted = localStorage.getItem('jacks-list-music') !== 'off'; } catch (e) { /* storage blocked */ }
   function renderSound() {
     const b = $('#sound');
-    b.textContent = music.playing ? 'Music: on' : 'Music: off';
-    b.setAttribute('aria-pressed', String(music.playing));
+    b.textContent = isPlaying() ? 'Music: on' : 'Music: off';
+    b.setAttribute('aria-pressed', String(isPlaying()));
   }
   document.addEventListener('visibilitychange', () => {
     if (!actx) return;
@@ -711,21 +794,30 @@ button, a { touch-action: manipulation; }
     intro.classList.add('gone');
     setTimeout(() => { intro.hidden = true; }, 820);
     $('#hud').hidden = false; $('#brand').hidden = false; $('#top-ctl').hidden = false;
-    if (musicWanted) music.start();
+    introDone = true;
+    if (mode !== 'synth') $('#radio').classList.remove('pre');
+    if (musicWanted) startMusic();
     renderSound();
     if (sceneTried) startScene(); else wantEnter = true;
   }
   $('#enter').addEventListener('click', enter);
   $('#sound').addEventListener('click', () => {
-    if (music.playing) music.stop(); else music.start();
-    musicWanted = music.playing;
+    const was = isPlaying();
+    if (was) stopMusic(); else startMusic();
+    musicWanted = !was;
     try { localStorage.setItem('jacks-list-music', musicWanted ? 'on' : 'off'); } catch (e) { /* storage blocked */ }
     renderSound();
   });
   $('#snow-btn').addEventListener('click', () => { if (api) api.blizzard(); toast('Weather outside: frightful.'); });
   // browsers hold audio until the first gesture; queue it now so any tap anywhere starts it
-  if (musicWanted) music.start();
-  const unlock = () => { if (musicWanted && !music.playing) music.start(); else if (actx) actx.resume(); };
+  const unlock = () => {
+    if (actx) actx.resume();
+    if (!musicWanted || !introDone || isPlaying()) return;
+    startMusic();
+  };
+  $('#radio-next').addEventListener('click', () => { try { radio.nextVideo(); } catch (e) { /* player not ready */ } });
+  $('#radio-min').addEventListener('click', () => { stopMusic(); $('#radio').classList.add('pre'); $('#radio-pill').hidden = false; });
+  $('#radio-pill').addEventListener('click', () => { $('#radio-pill').hidden = true; $('#radio').classList.remove('pre'); startMusic(); });
   ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { once: true, capture: true }));
 
   const actions = {
