@@ -396,8 +396,8 @@ button, a { touch-action: manipulation; }
 
   /* ---------- the list ---------- */
   const ITEMS = [
-    { name: 'NOBULL gift card', price: 75, upTo: true, note: 'Going toward a new pair of trainers. The good ones are over $75, so I’ll cover the rest.', href: 'https://nobullproject.com/products/nobull-digital-giftcard', pick: true },
-    { name: 'Uber Eats gift card', price: 75, upTo: true, note: 'I live alone and use this a lot. Probably too much. This just makes it official.', href: 'https://www.uber.com/us/en/gift-cards/', pick: true },
+    { name: 'NOBULL gift card', price: 75, upTo: true, note: 'Going toward a new pair of trainers. The good ones are over $75, so I’ll cover the rest.', href: 'https://nobullproject.com/products/nobull-digital-giftcard' },
+    { name: 'Uber Eats gift card', price: 75, upTo: true, note: 'I live alone and use this a lot. Probably too much. This just makes it official.', href: 'https://www.uber.com/us/en/gift-cards/' },
     { name: 'Steam gift card', price: 75, upTo: true, note: 'For games I will buy on sale and never install.', href: 'https://store.steampowered.com/digitalgiftcards/' },
     { name: 'Battle.net gift card', price: 75, upTo: true, note: 'Blizzard games. US account, so get the US card.', href: 'https://us.shop.battle.net/' }
   ];
@@ -405,7 +405,6 @@ button, a { touch-action: manipulation; }
   $('#items').innerHTML = ITEMS.map((it) => `
     <li>
       <div class="r-line"><span class="r-num"></span><span class="r-name">${it.name}</span><span class="r-price">${it.upTo ? 'up to ' : it.approx ? '~' : ''}${money(it.price)}${it.each ? '/pr' : ''}</span></div>
-      ${it.pick ? '<span class="r-stamp">JACK’S PICK</span>' : ''}
       <p class="r-note">${it.note}</p>
       <div class="r-acts"><a class="r-act" href="${it.href}" target="_blank" rel="noopener">Find it &#8599;</a></div>
     </li>`).join('');
