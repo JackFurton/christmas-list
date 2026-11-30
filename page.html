@@ -213,9 +213,6 @@ button, a { touch-action: manipulation; }
 .r-tot { display: flex; justify-content: space-between; gap: 1rem; font-variant-numeric: tabular-nums; }
 .r-tot.big { font-weight: 600; font-size: 1rem; }
 .r-fine { margin: .8rem 0 0; font-size: .72rem; color: var(--paper-muted); }
-.r-real { border: 2px solid var(--paper-ink); padding: .8rem .9rem; display: grid; gap: .3rem; }
-.r-real h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: .95rem; letter-spacing: .04em; }
-.r-real p { margin: 0; color: var(--paper-muted); font-size: .78rem; }
 .barcode {
   height: 52px; margin: 1.2rem auto .4rem; width: 82%;
   background: repeating-linear-gradient(90deg, var(--paper-ink) 0 2px, transparent 2px 4px, var(--paper-ink) 4px 5px, transparent 5px 9px, var(--paper-ink) 9px 12px, transparent 12px 13px);
@@ -325,24 +322,19 @@ button, a { touch-action: manipulation; }
     <div class="r-head">
       <div class="r-logo">JACK'S</div>
       <div>LATE NIGHT GIFT STAND</div>
-      <div class="r-small">TABLE: THE FAMILY &middot; SERVER: MEGAN</div>
+      <div class="r-small">TABLE: THE FAMILY &middot; CAP: $75</div>
       <div class="r-small">ORDER #2026-1225 &middot; 11:59 PM</div>
     </div>
     <hr class="r-rule">
     <ol class="r-items" id="items"></ol>
     <hr class="r-rule">
     <div class="r-totals">
-      <div class="r-tot"><span>SUBTOTAL</span><span id="subtotal"></span></div>
-      <div class="r-tot"><span>SPLIT 6 WAYS*</span><span id="split"></span></div>
-      <div class="r-tot"><span>TIP</span><span>________</span></div>
-      <div class="r-tot big"><span>EACH OF YOU OWES</span><span id="each"></span></div>
+      <div class="r-tot"><span>SPEND CAP</span><span>$75</span></div>
+      <div class="r-tot"><span>HOW MANY</span><span>PICK ONE</span></div>
+      <div class="r-tot"><span>OR</span><span>SPLIT IT UP</span></div>
+      <div class="r-tot big"><span>TOTAL</span><span>&le; $75</span></div>
     </div>
-    <p class="r-fine">*Megan, Ryan, Allie, Sean, Joanne and Bill. Prices are ballpark except items 01 and 10. Vibes are exact.</p>
-    <hr class="r-rule">
-    <div class="r-real">
-      <h3>THE ACTUAL LIST</h3>
-      <p>Reasonable items are still in the kitchen. Same link, check back soon.</p>
-    </div>
+    <p class="r-fine">Any one of these, any amount up to $75. Splitting it across two cards works too. The Mac Studio is still available as a write-in.</p>
     <div class="barcode" aria-hidden="true"></div>
     <div class="r-bye">THANK YOU &middot; COME AGAIN &middot; NO RETURNS</div>
   </div>
@@ -404,32 +396,19 @@ button, a { touch-action: manipulation; }
 
   /* ---------- the list ---------- */
   const ITEMS = [
-    { name: 'Mac Studio, M5 Ultra, 512GB RAM', price: 22299, note: 'I have 47 Chrome tabs open and they deserve better.', href: 'https://www.apple.com/mac-studio/', big: true },
-    { name: 'Tesla Powerwall 3 (x2), installed', price: 30000, approx: true, note: 'The Mac Studio cannot go through a power outage. It has been through enough.', href: 'https://www.tesla.com/powerwall' },
-    { name: 'Bergey Excel 15 wind turbine', price: 75000, approx: true, note: 'Bolted to the side of my apartment. Getting the landlord on board is the gift-giver’s job.', href: 'https://www.bergey.com/' },
-    { name: 'Generac 26kW home standby generator', price: 15000, approx: true, note: 'Backup for the backup.', href: 'https://www.generac.com/' },
-    { name: 'Balcony solar kit', price: 1200, approx: true, note: 'Covers a rounding error of item 01’s power bill. It’s a start.', href: 'https://www.ecoflow.com/' },
-    { name: 'NVIDIA RTX PRO 6000 Blackwell', price: 8500, approx: true, note: '96GB of VRAM, for the moments 512GB of RAM leaves me wanting more.', href: 'https://www.nvidia.com/en-us/products/workstations/' },
-    { name: 'Tesla Cybertruck', price: 80000, approx: true, note: 'I need a safe way to get the Mac Studio home from the Apple Store.', href: 'https://www.tesla.com/cybertruck' },
-    { name: 'TOTO Neorest smart toilet', price: 10000, approx: true, note: 'Heated seat. Nothing to do with the Mac Studio. I just want it.', href: 'https://www.totousa.com/' },
-    { name: 'Gulfstream G700', price: 78000000, approx: true, note: 'Stocking stuffer.', href: 'https://www.gulfstream.com/' },
-    { name: 'Apple Polishing Cloth', price: 19, note: 'To keep item 01 clean. Please do not get only this. It would be weird.', href: 'https://www.apple.com/us/search/polishing-cloth' }
+    { name: 'NOBULL gift card', price: 75, upTo: true, note: 'Going toward a new pair of trainers. The good ones are over $75, so I’ll cover the rest.', href: 'https://nobullproject.com/products/nobull-digital-giftcard', pick: true },
+    { name: 'Uber Eats gift card', price: 75, upTo: true, note: 'I live alone and use this a lot. Probably too much. This just makes it official.', href: 'https://www.uber.com/us/en/gift-cards/', pick: true },
+    { name: 'Steam gift card', price: 75, upTo: true, note: 'For games I will buy on sale and never install.', href: 'https://store.steampowered.com/digitalgiftcards/' },
+    { name: 'Battle.net gift card', price: 75, upTo: true, note: 'Blizzard games. US account, so get the US card.', href: 'https://us.shop.battle.net/' }
   ];
-  const money = (n, cents) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
-  const total = ITEMS.reduce((s, i) => s + i.price, 0);
-  $('#items').innerHTML = ITEMS.map((it, i) => `
+  const money = (n) => '$' + n.toLocaleString('en-US');
+  $('#items').innerHTML = ITEMS.map((it) => `
     <li>
-      <div class="r-line"><span class="r-num"></span><span class="r-name">${it.name}</span><span class="r-price">${it.approx ? '~' : ''}${money(it.price)}</span></div>
-      ${it.big ? '<span class="r-stamp">THE BIG ONE</span>' : ''}
+      <div class="r-line"><span class="r-num"></span><span class="r-name">${it.name}</span><span class="r-price">${it.upTo ? 'up to ' : it.approx ? '~' : ''}${money(it.price)}${it.each ? '/pr' : ''}</span></div>
+      ${it.pick ? '<span class="r-stamp">JACK’S PICK</span>' : ''}
       <p class="r-note">${it.note}</p>
-      <div class="r-acts">
-        <a class="r-act" href="${it.href}" target="_blank" rel="noopener">Buy it &#8599;</a>
-        ${it.big ? '<button class="r-act hot" type="button" data-ask>Will you?</button>' : ''}
-      </div>
+      <div class="r-acts"><a class="r-act" href="${it.href}" target="_blank" rel="noopener">Find it &#8599;</a></div>
     </li>`).join('');
-  $('#subtotal').textContent = money(total);
-  $('#split').textContent = '÷ 6';
-  $('#each').textContent = money(total / 6, true);
 
   /* ---------- small UI helpers ---------- */
   let toastTimer;
@@ -777,7 +756,6 @@ button, a { touch-action: manipulation; }
   $('#open-menu').addEventListener('click', openMenu);
   $('#open-ask').addEventListener('click', openAsk);
   $('#close-menu').addEventListener('click', closeMenu);
-  $('#items').addEventListener('click', (e) => { if (e.target.closest('[data-ask]')) openAsk(); });
   scrim.addEventListener('click', () => {
     if (!ask.hidden) { if (!$('#ask-q').hidden) toast('There is no escape. Only yes.'); else closeAsk(); }
     else closeMenu();
@@ -823,7 +801,7 @@ button, a { touch-action: manipulation; }
   const actions = {
     menu: openMenu,
     ask: openAsk,
-    car: () => { if (api) api.flashCar(); honk(); toast('Car not included. The Cybertruck is item 07.'); },
+    car: () => { if (api) api.flashCar(); honk(); toast('Car not included. Also not under $75.'); },
     tree: () => toast('Tree: free. Everything under it: see menu.'),
     billboard: () => toast('RAM is, in fact, a love language.')
   };
