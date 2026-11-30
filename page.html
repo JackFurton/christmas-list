@@ -331,10 +331,10 @@ button, a { touch-action: manipulation; }
     <div class="r-totals">
       <div class="r-tot"><span>SPEND CAP</span><span>$75</span></div>
       <div class="r-tot"><span>HOW MANY</span><span>PICK ONE</span></div>
-      <div class="r-tot"><span>OR</span><span>SPLIT IT UP</span></div>
+      <div class="r-tot"><span>OR</span><span>COMBINE SMALL ONES</span></div>
       <div class="r-tot big"><span>TOTAL</span><span>&le; $75</span></div>
     </div>
-    <p class="r-fine">Any one of these, any amount up to $75. Splitting it across two cards works too. The Mac Studio is still available as a write-in.</p>
+    <p class="r-fine">Anything here, up to $75 total. Combining two small ones works too. Prices are ballpark and move with sales. The Mac Studio is still available as a write-in.</p>
     <div class="barcode" aria-hidden="true"></div>
     <div class="r-bye">THANK YOU &middot; COME AGAIN &middot; NO RETURNS</div>
   </div>
@@ -396,15 +396,26 @@ button, a { touch-action: manipulation; }
 
   /* ---------- the list ---------- */
   const ITEMS = [
-    { name: 'NOBULL gift card', price: 75, upTo: true, note: 'Going toward a new pair of trainers. The good ones are over $75, so I’ll cover the rest.', href: 'https://nobullproject.com/products/nobull-digital-giftcard' },
-    { name: 'Uber Eats gift card', price: 75, upTo: true, note: 'I live alone and use this a lot. Probably too much. This just makes it official.', href: 'https://www.uber.com/us/en/gift-cards/' },
-    { name: 'Steam gift card', price: 75, upTo: true, note: 'For games I will buy on sale and never install.', href: 'https://store.steampowered.com/digitalgiftcards/' },
-    { name: 'Battle.net gift card', price: 75, upTo: true, note: 'Blizzard games. US account, so get the US card.', href: 'https://us.shop.battle.net/' }
+    { name: 'Raspberry Pi 5 (2GB)', price: '~$78', note: 'Homelab toy. RAM prices pushed full kits to $140+, so just the board. Close enough to the cap.', href: 'https://www.raspberrypi.com/products/raspberry-pi-5/' },
+    { name: 'Blizzard merch', price: '≤ $75', note: 'WoW, Diablo or Overwatch. Hoodie, figure, mug, whatever looks cool.', href: 'https://gear.blizzard.com/collections/blizzard-gear-store' },
+    { name: 'HyperX Cloud III headset', price: '~$60–70', note: 'For gaming. The Bose are for everything else. $100 list, usually on sale.', href: 'https://www.amazon.com/s?k=hyperx+cloud+iii' },
+    { name: 'Logitech G502 X mouse', price: '~$60–80', note: 'Wired is fine. Not a DeathAdder, I already have two.', href: 'https://www.logitechg.com/en-us/products/gaming-mice/g502-x-wired-lightforce.html' },
+    { name: 'Govee gaming light bars', price: '~$55–90', note: 'RGB bars for behind the monitor. Only if they’re on sale under the cap.', href: 'https://www.amazon.com/s?k=govee+rgbic+gaming+light+bars' },
+    { name: 'XXL desk mat', price: '~$25', note: 'Goes under the Red Dragons. Dark color.', href: 'https://www.amazon.com/s?k=xxl+desk+mat' },
+    { name: 'A LEGO set', price: '~$50–70', note: 'Something to build on a weekend. Technic or Star Wars.', href: 'https://www.lego.com/en-us/categories/adults-welcome' },
+    { name: 'Heated throw blanket', price: '~$40–60', note: 'Winter, living alone, couch. Underrated.', href: 'https://www.amazon.com/s?k=heated+throw+blanket' },
+    { name: 'JBL Clip or Go speaker', price: '~$50–70', note: 'Small Bluetooth speaker for the apartment.', href: 'https://www.amazon.com/s?k=jbl+clip+5' },
+    { name: 'NOBULL shorts, tee or hoodie', price: '~$40–75', note: 'For OTF. Text me for my size.', href: 'https://nobullproject.com/' },
+    { name: 'Bokksu Japanese snack box', price: '~$50', note: 'Snacks I would never find on my own.', href: 'https://www.bokksu.com/' },
+    { name: 'Goldbelly', price: '≤ $75', note: 'Famous food shipped from anywhere. NY bagels, deep dish, BBQ.', href: 'https://www.goldbelly.com/' },
+    { name: 'NOBULL gift card', price: '≤ $75', note: 'Toward a new pair of trainers. I’ll cover the rest.', href: 'https://nobullproject.com/products/nobull-digital-giftcard' },
+    { name: 'Uber Eats gift card', price: '≤ $75', note: 'I use it a lot. Probably too much.', href: 'https://www.uber.com/us/en/gift-cards/' },
+    { name: 'Steam gift card', price: '≤ $75', note: 'For games I will buy on sale and never install.', href: 'https://store.steampowered.com/digitalgiftcards/' },
+    { name: 'Battle.net gift card', price: '≤ $75', note: 'Blizzard games. US account, so get the US card.', href: 'https://us.shop.battle.net/' }
   ];
-  const money = (n) => '$' + n.toLocaleString('en-US');
   $('#items').innerHTML = ITEMS.map((it) => `
     <li>
-      <div class="r-line"><span class="r-num"></span><span class="r-name">${it.name}</span><span class="r-price">${it.upTo ? 'up to ' : it.approx ? '~' : ''}${money(it.price)}${it.each ? '/pr' : ''}</span></div>
+      <div class="r-line"><span class="r-num"></span><span class="r-name">${it.name}</span><span class="r-price">${it.price}</span></div>
       <p class="r-note">${it.note}</p>
       <div class="r-acts"><a class="r-act" href="${it.href}" target="_blank" rel="noopener">Find it &#8599;</a></div>
     </li>`).join('');
